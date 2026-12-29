@@ -1,0 +1,11 @@
+<div class="sidebar-panel sidebar-accordion degoog-panel degoog-panel--accordion degoog-panel--stack-item">
+  <button class="sidebar-accordion-toggle degoog-accordion-toggle degoog-accordion-toggle--sidebar" type="button">
+    <span>{{ title }}</span>
+    <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="sidebar-accordion-body degoog-accordion-body">
+    {{#each terms}}
+    <a class="related-search-link degoog-link" data-query="{{ term }}">{{ term }}</a>
+    {{/each terms}}
+  </div>
+</div>

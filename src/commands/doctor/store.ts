@@ -12,7 +12,9 @@ import {
   findDuplicateEntries,
   validateChallengesMinVersion,
   validateFaviconSignerMinVersion,
+  validateToolkitMinVersion,
 } from "./store-validate"
+import { usesThemeToolkit } from "./theme-manifest"
 import { collectOrphans, resolveOrphans } from "./store-orphans"
 import {
   EXTENSION_CATEGORIES,
@@ -130,6 +132,9 @@ const runExtensionChecks = async (
       }
       if (kind === "plugin" && (await usesFaviconSigner(full))) {
         results.push(validateFaviconSignerMinVersion(entry))
+      }
+      if (kind === "theme" && (await usesThemeToolkit(full))) {
+        results.push(validateToolkitMinVersion(entry))
       }
       printResults(results)
       tallyResults(results, summary)

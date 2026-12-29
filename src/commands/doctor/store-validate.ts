@@ -4,6 +4,7 @@ import { exists } from "./detect"
 import {
   CHALLENGES_MIN_DEGOOG_VERSION,
   FAVICON_SIGNER_MIN_DEGOOG_VERSION,
+  TOOLKIT_MIN_DEGOOG_VERSION,
   type CheckResult,
   type ExtensionCategory,
   type StoreEntry,
@@ -163,3 +164,6 @@ export const validateChallengesMinVersion = (entry: StoreEntry): CheckResult =>
 
 export const validateFaviconSignerMinVersion = (entry: StoreEntry): CheckResult =>
   validateMinVersion(entry, FAVICON_SIGNER_MIN_DEGOOG_VERSION, "plugins that call signFaviconUrl")
+
+export const validateToolkitMinVersion = (entry: StoreEntry): CheckResult =>
+  validateMinVersion(entry, TOOLKIT_MIN_DEGOOG_VERSION, "themes that use the 1.4.0 theming features")

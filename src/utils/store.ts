@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises"
 import { join, basename, dirname, resolve } from "node:path"
 import {
   CHALLENGES_MIN_DEGOOG_VERSION,
+  TOOLKIT_MIN_DEGOOG_VERSION,
   EXTENSION_CATEGORIES,
   type ExtensionCategory,
   type PluginType,
@@ -72,6 +73,7 @@ export const buildStoreEntry = (
   name: string,
   extType: ExtType,
   challenges = false,
+  toolkit = false,
 ): StoreEntry => {
   const category = extTypeToCategory(extType)
   const entry: StoreEntry = {
@@ -86,6 +88,7 @@ export const buildStoreEntry = (
   if (extType === ExtType.Engine && challenges) {
     entry.minDegoogVersion = CHALLENGES_MIN_DEGOOG_VERSION
   }
+  if (toolkit) entry.minDegoogVersion = TOOLKIT_MIN_DEGOOG_VERSION
   return entry
 }
 
@@ -94,12 +97,13 @@ export const registerExtensionInStore = async (
   name: string,
   extType: ExtType,
   challenges = false,
+  toolkit = false,
 ): Promise<void> => {
   const store = await readStoreManifest(storeDir)
   if (!store) return
 
   const category = extTypeToCategory(extType)
-  const entry = buildStoreEntry(name, extType, challenges)
+  const entry = buildStoreEntry(name, extType, challenges, toolkit)
   const manifest = { ...store.manifest }
   const existing = manifest[category]
   const list = Array.isArray(existing) ? [...(existing as StoreEntry[])] : []

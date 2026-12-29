@@ -1,7 +1,8 @@
 import { scaffoldDir, authorJsonTpl, readmeTpl } from "../utils/files"
 import type { GeneratorCtx } from "../types"
+import { homeCardsFiles, homeCardsProp } from "./home-cards"
 
-const indexTpl = (name: string) => `// If this file also exports other hooks (interceptor, command, tab, etc.) and
+const indexTpl = (name: string, homeCards?: boolean) => `// If this file also exports other hooks (interceptor, command, tab, etc.) and
 // you want a single settings card for all of them, add a top-level plugin identity:
 //
 // export const plugin = {
@@ -26,7 +27,7 @@ export const slot = {
    * Leave it unset and the degoog settings page shows an ambiguous badge.
    */
   isClientExposed: false,
-
+${homeCardsProp(homeCards)}
   // waitForResults: false,
   // settingsId: "${name}",
   // settingsSchema: [
@@ -79,7 +80,8 @@ export const slot = {
 
 export const generatePluginSlot = async (ctx: GeneratorCtx) =>
   scaffoldDir(ctx.outDir, ctx.name, {
-    "index.ts": indexTpl(ctx.name),
+    "index.ts": indexTpl(ctx.name, ctx.homeCards),
+    ...homeCardsFiles(ctx.name, ctx.homeCards),
     "README.md": readmeTpl(ctx.name, "A slot plugin that injects a panel into degoog search results."),
     "author.json": authorJsonTpl(ctx.config),
   })

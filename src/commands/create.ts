@@ -6,7 +6,7 @@ import { generateEngine } from "../generators/engine";
 import { generateTransport } from "../generators/transport";
 import { generateAutocomplete } from "../generators/autocomplete";
 import { generateFavicon } from "../generators/favicon";
-import { generateTheme, THEME_PARTS } from "../generators/theme";
+import { generateTheme, needsToolkit, pickThemeParts, THEME_PARTS } from "../generators/theme";
 import { generatePluginBang } from "../generators/plugin-bang";
 import { generatePluginSlot } from "../generators/plugin-slot";
 import { generatePluginTab } from "../generators/plugin-tab";
@@ -160,20 +160,37 @@ export const createCmd = async () => {
     handlesChallenges = picked
   }
 
+  let homeCards = false
+
+  if (extType === ExtType.PluginSlot || extType === ExtType.PluginBang) {
+    const picked = await askConfirm(
+      argv.homeCards,
+      "Does it put cards on the home page?",
+    )
+    if (picked === null) return
+    homeCards = picked
+  }
+
   const themeParts = extType === ExtType.Theme ? parseThemeParts() : undefined
 
   const config = await loadConfig()
   const outDir = await resolveOutDir(extType, config)
   if (!outDir) return
 
-  const ctx: GeneratorCtx = { name, outDir, config, challenges, handlesChallenges }
+  const ctx: GeneratorCtx = { name, outDir, config, challenges, handlesChallenges, homeCards }
   if (themeParts) ctx.themeParts = themeParts
+
+  let toolkit = false
+  if (extType === ExtType.Theme) {
+    ctx.themeParts ??= await pickThemeParts()
+    toolkit = needsToolkit(ctx.themeParts)
+  }
 
   const createdPath = await GENERATORS[extType](ctx)
 
   const store = await findStoreRoot(createdPath)
   if (store) {
-    await registerExtensionInStore(store.dir, name, extType, challenges)
+    await registerExtensionInStore(store.dir, name, extType, challenges, toolkit)
   }
 
   ui.note(

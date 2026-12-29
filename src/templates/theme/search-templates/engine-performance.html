@@ -1,0 +1,23 @@
+<div class="sidebar-panel sidebar-accordion degoog-panel degoog-panel--accordion degoog-panel--stack-item">
+  <button class="sidebar-accordion-toggle degoog-accordion-toggle degoog-accordion-toggle--sidebar" type="button">
+    <span>{{ title }}</span>
+    <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="sidebar-accordion-body degoog-accordion-body">
+    {{#each engines}}
+    <div class="engine-stat-row{{#if failed}} engine-failed{{/if failed}}">
+      <div class="engine-stat-info">
+        <div class="engine-stat-label degoog-text">
+          <span class="engine-origin" data-engine="{{ name }}" data-engine-id="{{ id }}"></span>
+          {{ name }}
+        </div>
+        <div class="engine-stat-meta degoog-text degoog-text--sm degoog-text--secondary">
+          {{#if failed}}{{ reason }}{{/if failed}}{{^if failed}}{{ results_label }}{{/if failed}} · {{ time }}ms
+        </div>
+      </div>
+      {{#if busy}}<span class="degoog-text degoog-text--sm">{{ retrying }}</span>{{/if busy}}
+      {{#if can_retry}}<a class="engine-retry-link degoog-link" data-engine="{{ id }}" data-page="{{ page }}">{{ retry }}</a>{{/if can_retry}}
+    </div>
+    {{/each engines}}
+  </div>
+</div>

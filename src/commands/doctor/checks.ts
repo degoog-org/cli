@@ -2,6 +2,7 @@ import { readFile, writeFile, readdir } from "node:fs/promises"
 import type { Dirent } from "node:fs"
 import { join, basename } from "node:path"
 import { exists } from "./detect"
+import { checkThemeManifest } from "./theme-manifest"
 import { findStoreRoot } from "../../utils/store"
 import { ENGINE_CHALLENGES, type CheckResult, type ExtensionKind, type RunSummary } from "./types"
 
@@ -233,6 +234,9 @@ const CHALLENGES_RE = /(?<![.\w$])challenges\s*[:=]\s*(\[[^\]]*\]|[^\s,;}]+)/
 const HANDLES_CHALLENGES_RE = /(?<![.\w$])handlesChallenges\s*[:=]\s*([^\s,;}]+)/
 const STRING_LITERAL_RE = /^(["'`])([^"'`]*)\1$/
 
+const HOME_CARDS_RE = /(?<![.\w$])homeCards\s*:\s*([^,}\n]+)/
+const NOT_A_SWITCH_RE = /^(["'`\d[{]|null\b|undefined\b)/
+
 const readEntrySource = async (dir: string): Promise<string | null> => {
   for (const file of ENTRY_FILES) {
     try {
@@ -277,6 +281,20 @@ export const checkHandlesChallengesValue = (raw: string): CheckResult => {
 export const declaresChallenges = async (dir: string): Promise<boolean> => {
   const src = await readEntrySource(dir)
   return src !== null && CHALLENGES_RE.test(src)
+}
+
+export const checkHomeCards = async (dir: string): Promise<CheckResult[]> => {
+  const src = await readEntrySource(dir)
+  const raw = src === null ? undefined : HOME_CARDS_RE.exec(src)?.[1]?.trim()
+  if (raw === undefined) return []
+  const label = '"homeCards" is valid'
+  if (NOT_A_SWITCH_RE.test(raw)) {
+    return [{ label, status: "fail", detail: `must be true, false or a function, got ${raw}` }]
+  }
+  if (raw !== "false" && !(await exists(join(dir, "script.js")))) {
+    return [{ label, status: "warn", detail: "no script.js to add the cards to the home page" }]
+  }
+  return [{ label, status: "pass" }]
 }
 
 const checkChallengeProps = async (
@@ -348,6 +366,10 @@ const runThemeChecks = async (dir: string, doFix: boolean): Promise<RunSummary> 
   results.push(...pathChecks)
   if (pathChecks.some((c) => c.status === "warn")) failed = true
 
+  const manifestChecks = await checkThemeManifest(manifest, dir)
+  results.push(...manifestChecks)
+  if (manifestChecks.some((c) => c.status === "fail")) failed = true
+
   return { results, failed }
 }
 
@@ -414,6 +436,9 @@ export const runChecks = async (
     const faviconChecks = await checkFaviconUrls(dir)
     results.push(...faviconChecks)
     if (faviconChecks.some((c) => c.status === "fail")) failed = true
+    const homeChecks = await checkHomeCards(dir)
+    results.push(...homeChecks)
+    if (homeChecks.some((c) => c.status === "fail")) failed = true
   }
 
   return { results, failed }

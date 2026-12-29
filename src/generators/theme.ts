@@ -3,6 +3,7 @@ import { scaffoldDir, authorJsonTpl } from "../utils/files"
 import { t } from "../utils/theme"
 import { isHeadless } from "../utils/headless"
 import type { GeneratorCtx } from "../types"
+import { TOOLKIT_MIN_DEGOOG_VERSION } from "../commands/doctor/types"
 import {
   layoutHtml, indexHtml, searchHtml, html404,
   gandalfHtml, robotsHtml,
@@ -10,6 +11,7 @@ import {
   srchHeaderHtml, srchTabsHtml, srchResultHtml,
   srchImageCardHtml, srchVideoCardHtml,
   srchMediaPreviewHtml, srchLightboxHtml, srchAtAGlanceHtml,
+  srchEnginePerfHtml, srchRelatedHtml, srchImageFiltersHtml,
 } from "../templates/theme-assets"
 import { HTMLBundle } from "bun"
 
@@ -18,6 +20,7 @@ const TEMPLATE_KEYS = [
   "home-logo", "home-search", "home-header", "home-footer",
   "search-header", "search-tabs", "result", "image-card",
   "video-card", "search-media-preview", "search-lightbox", "at-a-glance",
+  "engine-performance", "related-searches", "image-filters",
 ] as const
 
 type HtmlPageKey = typeof HTML_PAGE_KEYS[number]
@@ -54,6 +57,9 @@ const TPL_PATHS: Record<TemplateKey, string> = {
   "search-media-preview": "search-templates/media-preview.html",
   "search-lightbox": "search-templates/lightbox.html",
   "at-a-glance": "search-templates/at-a-glance.html",
+  "engine-performance": "search-templates/engine-performance.html",
+  "related-searches": "search-templates/related-searches.html",
+  "image-filters": "search-templates/image-filters.html",
 }
 
 const TPL_CONTENT: Record<TemplateKey, HTMLBundle> = {
@@ -69,7 +75,23 @@ const TPL_CONTENT: Record<TemplateKey, HTMLBundle> = {
   "search-media-preview": srchMediaPreviewHtml,
   "search-lightbox": srchLightboxHtml,
   "at-a-glance": srchAtAGlanceHtml,
+  "engine-performance": srchEnginePerfHtml,
+  "related-searches": srchRelatedHtml,
+  "image-filters": srchImageFiltersHtml,
 }
+
+const SCRIPT_PATH = "js/theme.js"
+const APP_SCRIPT = '<script type="module" src="/public/app.js?v=__APP_VERSION__"></script>'
+const THEME_SCRIPT = `<script type="module" src="__THEME_PATH__/${SCRIPT_PATH}"></script>`
+
+const scriptTpl = () => `const { ui } = window.degoog;
+
+ui.fadeEdges("#results-tabs", { follow: ".results-tab.active" });
+ui.fitPlaceholder("#results-search-input");
+`
+
+const layoutWithScript = (): string =>
+  String(layoutHtml).replace(APP_SCRIPT, `${APP_SCRIPT}\n    ${THEME_SCRIPT}`)
 
 const cssTpl = () => `:root {
   --primary: #5673ac;
@@ -170,7 +192,40 @@ const cssTpl = () => `:root {
 }
 `
 
-const themeReadmeTpl = (name: string) =>
+const readmeSections: Record<string, string> = {
+  "css-vars": `## Settings as CSS variables
+
+\`cssVarsFromSettings\` in \`theme.json\` turns a setting into a CSS variable.
+The \`radius\` setting arrives in \`style.css\` as \`var(--theme-radius)\`.
+`,
+  "layer-core-css": `## Layered core CSS
+
+\`layerCoreCss\` serves degoog's own stylesheet inside \`@layer degoog\`, so any
+rule in your theme wins over it without \`!important\`. Broad selectors such as
+\`a {}\` or \`input {}\` now win too. Plugin CSS is not part of the layer.
+`,
+  "regions": `## Regions
+
+\`regions\` in \`theme.json\` moves the sidebar, filters and preview to another
+element, separately for desktop and phone. \`into\` takes a CSS selector, and
+\`first: true\` puts the region before the element's other children.
+\`phoneQuery\` is the media query that counts as a phone.
+`,
+  "script": `## Theme script
+
+\`js/theme.js\` uses the helpers in \`window.degoog.ui\`. \`layout.html\` loads it
+after \`app.js\`, which is what creates them.
+`,
+}
+
+const MIN_VERSION_NOTE = `## Minimum degoog version
+
+This theme uses features added in degoog ${TOOLKIT_MIN_DEGOOG_VERSION}. In a store, set
+\`minDegoogVersion\` to \`"${TOOLKIT_MIN_DEGOOG_VERSION}"\` on its \`package.json\` entry. degoog shows
+a warning on older instances and still installs it.
+`
+
+const themeReadmeTpl = (name: string, parts: string[]) =>
   `# ${name}
 
 A custom UI theme for degoog.
@@ -226,13 +281,52 @@ In HTML templates use \`__THEME_PATH__\` for absolute references:
 
 See the [full theme docs](https://degoog.org/docs/themes.html) for all available
 template keys, inner IDs, and placeholder tokens.
+` + [
+    ...parts.map((part) => readmeSections[part]).filter(Boolean),
+    ...(needsToolkit(parts) ? [MIN_VERSION_NOTE] : []),
+  ].map((section) => `\n${section}`).join("")
+
+const TOOLKIT_PARTS = [
+  "css-vars", "layer-core-css", "regions", "script",
+  "engine-performance", "related-searches", "image-filters",
+]
+
+export const needsToolkit = (parts: string[]): boolean =>
+  parts.some((part) => TOOLKIT_PARTS.includes(part))
+
+const radiusField = {
+  key: "radius",
+  label: "Corner radius",
+  type: "range",
+  min: "0",
+  max: "24",
+  step: "1",
+  default: "8",
+}
+
+const radiusCss = `
+.degoog-panel,
+.degoog-search-bar {
+  border-radius: var(--theme-radius);
+}
 `
+
+const exampleRegions = {
+  phoneQuery: "(max-width: 767px)",
+  sidebar: {
+    phone: { into: "#results-main", first: true },
+  },
+}
 
 type Selection = {
   includeCss: boolean
   pages: HtmlPageKey[]
   templates: TemplateKey[]
   includeSettings: boolean
+  cssVars: boolean
+  layerCoreCss: boolean
+  regions: boolean
+  script: boolean
 }
 
 const buildThemeJson = (name: string, sel: Selection): string => {
@@ -244,6 +338,9 @@ const buildThemeJson = (name: string, sel: Selection): string => {
     templates?: Partial<Record<TemplateKey, string>>
     settingsSchema?: unknown[]
     dataAttrsFromSettings?: Record<string, string>
+    cssVarsFromSettings?: Record<string, { name: string; unit: string }>
+    layerCoreCss?: boolean
+    regions?: typeof exampleRegions
   }
 
   const manifest: Manifest = { name, description: "" }
@@ -267,6 +364,14 @@ const buildThemeJson = (name: string, sel: Selection): string => {
     manifest.dataAttrsFromSettings = {}
   }
 
+  if (sel.cssVars) {
+    manifest.settingsSchema = [radiusField]
+    manifest.cssVarsFromSettings = { radius: { name: "--theme-radius", unit: "px" } }
+  }
+
+  if (sel.layerCoreCss) manifest.layerCoreCss = true
+  if (sel.regions) manifest.regions = exampleRegions
+
   return JSON.stringify(manifest, null, 2) + "\n"
 }
 
@@ -289,12 +394,19 @@ const THEME_PART_OPTIONS = [
   { value: "search-media-preview", label: t.text("Search: media preview"), hint: "Expanded image/video preview panel" },
   { value: "search-lightbox", label: t.text("Search: lightbox"), hint: "Full-screen image lightbox" },
   { value: "at-a-glance", label: t.text("Search: at-a-glance"), hint: "AI / knowledge panel" },
+  { value: "engine-performance", label: t.text("Sidebar: engine performance"), hint: "Engine timings and retry links" },
+  { value: "related-searches", label: t.text("Sidebar: related searches"), hint: "People also search for" },
+  { value: "image-filters", label: t.text("Images: filter groups"), hint: "Time, size and other image filters" },
   { value: "settings-schema", label: t.text("User settings"), hint: "Adds configurable options (e.g. colour variants)" },
+  { value: "css-vars", label: t.text("Settings as CSS variables"), hint: "A corner radius setting read by style.css (degoog 1.4.0)" },
+  { value: "layer-core-css", label: t.text("Layered core CSS"), hint: "Your rules win without !important (degoog 1.4.0)" },
+  { value: "regions", label: t.text("Regions"), hint: "Move sidebar, filters and preview (degoog 1.4.0)" },
+  { value: "script", label: t.text("Theme script"), hint: "Example using window.degoog.ui, adds the layout (degoog 1.4.0)" },
 ] as const
 
 export const THEME_PARTS: string[] = THEME_PART_OPTIONS.map((o) => o.value)
 
-const pickThemeParts = async (): Promise<string[]> => {
+export const pickThemeParts = async (): Promise<string[]> => {
   if (isHeadless) return ["css"]
   const chosen = await p.multiselect<string>({
     message: t.muted("what do you want to include in your theme?"),
@@ -312,10 +424,12 @@ const pickThemeParts = async (): Promise<string[]> => {
 export const generateTheme = async (ctx: GeneratorCtx) => {
   const chosen = ctx.themeParts ?? (await pickThemeParts())
 
+  const script = chosen.includes("script")
+
   const sel: Selection = {
-    includeCss: chosen.includes("css"),
+    includeCss: ["css", "css-vars", "layer-core-css"].some((part) => chosen.includes(part)),
     pages: [
-      ...(chosen.includes("layout") ? ["layout" as HtmlPageKey] : []),
+      ...(chosen.includes("layout") || script ? ["layout" as HtmlPageKey] : []),
       ...(chosen.includes("index") ? ["index" as HtmlPageKey] : []),
       ...(chosen.includes("search") ? ["search" as HtmlPageKey] : []),
       ...(chosen.includes("404") ? ["404" as HtmlPageKey] : []),
@@ -323,17 +437,25 @@ export const generateTheme = async (ctx: GeneratorCtx) => {
     ],
     templates: TEMPLATE_KEYS.filter(k => chosen.includes(k)),
     includeSettings: chosen.includes("settings-schema"),
+    cssVars: chosen.includes("css-vars"),
+    layerCoreCss: chosen.includes("layer-core-css"),
+    regions: chosen.includes("regions"),
+    script,
   }
 
   const files: Record<string, string | HTMLBundle> = {
     "theme.json": buildThemeJson(ctx.name, sel),
-    "README.md": themeReadmeTpl(ctx.name),
+    "README.md": themeReadmeTpl(ctx.name, chosen),
     "author.json": authorJsonTpl(ctx.config),
   }
 
-  if (sel.includeCss) files["style.css"] = cssTpl()
+  if (sel.includeCss) files["style.css"] = cssTpl() + (sel.cssVars ? radiusCss : "")
   for (const key of sel.pages) files[PAGE_PATHS[key]] = PAGE_CONTENT[key]
   for (const key of sel.templates) files[TPL_PATHS[key]] = TPL_CONTENT[key]
+  if (sel.script) {
+    files[PAGE_PATHS.layout] = layoutWithScript()
+    files[SCRIPT_PATH] = scriptTpl()
+  }
 
   return scaffoldDir(ctx.outDir, ctx.name, files)
 }

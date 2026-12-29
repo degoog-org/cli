@@ -38,6 +38,8 @@ export const CHALLENGES_MIN_DEGOOG_VERSION = "1.0.0"
 
 export const FAVICON_SIGNER_MIN_DEGOOG_VERSION = "1.0.0"
 
+export const TOOLKIT_MIN_DEGOOG_VERSION = "1.4.0"
+
 export type StoreEntry = {
   path?: string
   name?: string

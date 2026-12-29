@@ -91,6 +91,28 @@ The CLI asks for any flag you leave out, unless it runs headless (see below). Th
 | `plugin-middleware` | Hooks into request flows                                    |
 | `plugin-routes`     | Custom HTTP endpoints                                       |
 
+`plugin-bang` and `plugin-slot` ask whether the plugin puts cards on the home page. Answer yes, or pass `--home-cards`, and you get `homeCards: true` plus a `script.js` that adds one card. degoog 1.4.0 uses the flag to lay the home page out for cards before they load.
+
+## Theme parts
+
+Pick parts from the menu, or pass `--include` with a comma-separated list.
+
+| Part                                                             | What you get                                                        |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `css`                                                            | `style.css` with the colour variables                               |
+| `layout`, `index`, `search`, `404`, `easter-eggs`                | Page shells                                                         |
+| `home-logo`, `home-search`, `home-header`, `home-footer`         | Home page templates                                                 |
+| `search-header`, `search-tabs`, `result`, `at-a-glance`          | Results page templates                                              |
+| `image-card`, `video-card`, `search-media-preview`, `search-lightbox` | Image and video templates                                      |
+| `engine-performance`, `related-searches`, `image-filters`        | Sidebar and filter templates (degoog 1.4.0)                         |
+| `settings-schema`                                                | An empty `settingsSchema`                                           |
+| `css-vars`                                                       | A corner radius setting mapped to a CSS variable (degoog 1.4.0)     |
+| `layer-core-css`                                                 | `layerCoreCss`, so your rules win without `!important` (degoog 1.4.0) |
+| `regions`                                                        | `regions`, with the sidebar above the results on phones (degoog 1.4.0) |
+| `script`                                                         | `layout.html` and `js/theme.js` using `window.degoog.ui` (degoog 1.4.0) |
+
+`css-vars` and `layer-core-css` add `style.css` too. Inside a store, a theme that uses anything from 1.4.0 gets `minDegoogVersion: "1.4.0"` in `package.json`. degoog shows a warning on older instances and still installs it.
+
 ## What gets generated
 
 Every extension gets:
@@ -99,7 +121,7 @@ Every extension gets:
 - `README.md`, which shows as docs on the extension's settings page. Fill it in.
 - `author.json`, filled in from your login details.
 
-Themes also get `style.css` with every CSS variable set to the degoog defaults for light and dark, plus a `templates/logo.html` example of overriding a template section.
+With the `css` part, `style.css` has every CSS variable set to the degoog defaults for light and dark.
 
 The generated theme README also covers the script-free `/nojs` page. That page reuses your ordinary templates, and you override single files by dropping them in a `nojs/` folder under the same filename, not through `theme.json`.
 
@@ -113,7 +135,9 @@ Engines ask whether the site puts an Anubis proof-of-work page in front of its r
 
 Transports ask whether they drive a real browser that gets through proof-of-work pages. Answer yes and the template sets `handlesChallenges: true`, so degoog leaves those pages to the engine.
 
-Doctor checks both values. It fails on an unknown `challenges` kind or a `handlesChallenges` that isn't `true` or `false`, and warns when an engine with `challenges` has a `minDegoogVersion` below 1.0.0.
+For themes, doctor checks `cssVarsFromSettings`, `layerCoreCss` and `regions`, warns about keys degoog ignores, checks that template blocks are closed, checks that the sidebar and filter templates keep the classes and data attributes degoog needs, and warns when a script uses `window.degoog.ui` before `app.js` has run. In a store it also warns when a theme needs a newer `minDegoogVersion`. For plugins it checks the value of `homeCards`.
+
+Doctor checks both engine and transport values. It fails on an unknown `challenges` kind or a `handlesChallenges` that isn't `true` or `false`, and warns when an engine with `challenges` has a `minDegoogVersion` below 1.0.0.
 
 ## Running without prompts
 
@@ -129,7 +153,7 @@ degoog-cli doctor ./my-store --fix --plugin-type command
 
 | Command  | Flags                                                                                                                                       | Headless defaults                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `create` | `--name`, `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--include <parts\|all>`                               | `--name` and `--type` are required. Output goes to the detected store category, otherwise `.` |
+| `create` | `--name`, `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--home-cards`, `--include <parts\|all>`                               | `--name` and `--type` are required. Output goes to the detected store category, otherwise `.` |
 | `search` | `<query>`, `--json`, `--limit <n>`                                                                                                          | Query is required. `--json` always skips the result browser                                   |
 | `login`  | `--instance-url` (or `DEGOOG_INSTANCE_URL`), `--api-key` (or `DEGOOG_API_KEY`), `--username`, `--website`                                   | Only the values you pass are changed                                                          |
 | `doctor` | `[path]`, `--fix`, `--plugin-type <command\|slot\|interceptor\|search-result-tab>`                                                          | Path defaults to the current directory. Orphan folders are only registered with `--fix`       |

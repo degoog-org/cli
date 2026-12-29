@@ -16,6 +16,9 @@ import srchVideoCardHtml from "./theme/search-templates/video-card.html" with { 
 import srchMediaPreviewHtml from "./theme/search-templates/media-preview.html" with { type: "text" }
 import srchLightboxHtml from "./theme/search-templates/lightbox.html" with { type: "text" }
 import srchAtAGlanceHtml from "./theme/search-templates/at-a-glance.html" with { type: "text" }
+import srchEnginePerfHtml from "./theme/search-templates/engine-performance.html" with { type: "text" }
+import srchRelatedHtml from "./theme/search-templates/related-searches.html" with { type: "text" }
+import srchImageFiltersHtml from "./theme/search-templates/image-filters.html" with { type: "text" }
 
 export {
   layoutHtml,
@@ -36,4 +39,7 @@ export {
   srchMediaPreviewHtml,
   srchLightboxHtml,
   srchAtAGlanceHtml,
+  srchEnginePerfHtml,
+  srchRelatedHtml,
+  srchImageFiltersHtml,
 }

@@ -1,0 +1,15 @@
+{{#each groups}}
+<div class="degoog-accordion degoog-img-filter-group degoog-panel degoog-panel--accordion degoog-panel--stack-item">
+  <button class="degoog-accordion-toggle" type="button">
+    <span class="degoog-img-filter-head">{{ title }}{{#if active}} <span class="degoog-img-filter-sep">·</span> <span class="degoog-img-filter-current">{{ active_label }}</span>{{/if active}}</span>
+    <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="degoog-accordion-body degoog-img-filter-options degoog-scrollbar" role="radiogroup" aria-label="{{ title }}">
+    {{#each options}}
+    <button type="button" class="degoog-img-filter-option{{#if selected}} is-active{{/if selected}}" role="radio" aria-checked="{{ selected }}" data-group="{{ group }}" data-value="{{ value }}">
+      <span class="degoog-img-filter-text">{{ label }}</span>
+    </button>
+    {{/each options}}
+  </div>
+</div>
+{{/each groups}}
