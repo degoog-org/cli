@@ -4,6 +4,7 @@ import { join, basename } from "node:path"
 import { exists } from "./detect"
 import { checkThemeManifest } from "./theme-manifest"
 import { findStoreRoot } from "../../utils/store"
+import { checkImageSizes } from "./images"
 import { ENGINE_CHALLENGES, type CheckResult, type ExtensionKind, type RunSummary } from "./types"
 
 const readJson = async <T>(path: string): Promise<T | null> => {
@@ -440,6 +441,8 @@ export const runChecks = async (
     results.push(...homeChecks)
     if (homeChecks.some((c) => c.status === "fail")) failed = true
   }
+
+  results.push(...(await checkImageSizes(dir)))
 
   return { results, failed }
 }

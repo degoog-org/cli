@@ -14,7 +14,9 @@ const indexTpl = (name: string, homeCards?: boolean) => `// If this file also ex
 //
 // Every hook in this file then shares that id and shows as one card in settings.
 
-// positions: above-results | below-results | above-sidebar | below-sidebar | knowledge-panel | at-a-glance
+// positions: above-results | below-results | full-width-above-results | above-sidebar | below-sidebar | knowledge-panel | at-a-glance
+// full-width-above-results renders above the whole results layout at full content width.
+// degoog only supplies the shared width and horizontal padding, so all other styling is yours.
 export const slot = {
   id: "${name}",
   name: "${name}",
@@ -35,6 +37,9 @@ ${homeCardsProp(homeCards)}
   //   // visibleWhen shows a field only while another field holds a value.
   //   // equals takes one value or an array of them. In an array of rules, every rule must match.
   //   { key: "customUrl", label: "Custom URL", type: "url", visibleWhen: { key: "mode", equals: "custom" } },
+  //   // Types: text, number, password, url, toggle, textarea, select, multiselect,
+  //   // hex, range (min/max/step), file (accept, maxSizeKb), urllist, list, info.
+  //   // Group fields with a shared "fieldset". "list" rows drag to reorder.
   // ],
   //
   // configure(settings) {},
