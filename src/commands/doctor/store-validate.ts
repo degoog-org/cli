@@ -167,3 +167,11 @@ export const validateFaviconSignerMinVersion = (entry: StoreEntry): CheckResult 
 
 export const validateToolkitMinVersion = (entry: StoreEntry): CheckResult =>
   validateMinVersion(entry, TOOLKIT_MIN_DEGOOG_VERSION, "themes that use the 1.4.0 theming features")
+
+export const validateNewOnlyMinVersion = (entry: StoreEntry, doFix: boolean): CheckResult => {
+  const result = validateMinVersion(entry, TOOLKIT_MIN_DEGOOG_VERSION, "plugins with only index.jsx")
+  if (result.status === "pass") return result
+  if (!doFix) return { ...result, status: "fail" }
+  entry.minDegoogVersion = TOOLKIT_MIN_DEGOOG_VERSION
+  return { ...result, status: "fix", detail: `set to ${TOOLKIT_MIN_DEGOOG_VERSION}` }
+}

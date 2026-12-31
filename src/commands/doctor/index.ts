@@ -53,7 +53,7 @@ export const doctorCmd = async (): Promise<void> => {
   if (!target) {
     logger.error(
       `not a recognisable extension or store: ${targetDir}\n` +
-        "  - an extension has theme.json or index.{ts,js}\n" +
+        "  - an extension has theme.json, index.jsx or index.{ts,js}\n" +
         "  - a store has a package.json with plugins/themes/engines/transports/autocomplete/favicon arrays",
     )
     process.exit(1)

@@ -13,7 +13,9 @@ import {
   validateChallengesMinVersion,
   validateFaviconSignerMinVersion,
   validateToolkitMinVersion,
+  validateNewOnlyMinVersion,
 } from "./store-validate"
+import { isNewOnly } from "../../utils/extension"
 import { usesThemeToolkit } from "./theme-manifest"
 import { collectOrphans, resolveOrphans } from "./store-orphans"
 import {
@@ -113,7 +115,8 @@ const runExtensionChecks = async (
   manifest: StoreManifest,
   doFix: boolean,
   summary: StoreRunSummary,
-): Promise<void> => {
+): Promise<boolean> => {
+  let mutated = false
   for (const category of EXTENSION_CATEGORIES) {
     const raw = manifest[category]
     if (!Array.isArray(raw)) continue
@@ -133,6 +136,11 @@ const runExtensionChecks = async (
       if (kind === "plugin" && (await usesFaviconSigner(full))) {
         results.push(validateFaviconSignerMinVersion(entry))
       }
+      if (kind === "plugin" && (await isNewOnly(full))) {
+        const version = validateNewOnlyMinVersion(entry, doFix)
+        if (version.status === "fix") mutated = true
+        results.push(version)
+      }
       if (kind === "theme" && (await usesThemeToolkit(full))) {
         results.push(validateToolkitMinVersion(entry))
       }
@@ -140,6 +148,7 @@ const runExtensionChecks = async (
       tallyResults(results, summary)
     }
   }
+  return mutated
 }
 
 export const runStoreChecks = async (
@@ -168,7 +177,9 @@ export const runStoreChecks = async (
     await writeManifest(manifestPath, manifest)
   }
 
-  await runExtensionChecks(storeDir, manifest, doFix, summary)
+  if (await runExtensionChecks(storeDir, manifest, doFix, summary)) {
+    await writeManifest(manifestPath, manifest)
+  }
 
   return summary
 }

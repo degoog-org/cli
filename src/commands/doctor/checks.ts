@@ -5,6 +5,8 @@ import { exists } from "./detect"
 import { checkThemeManifest } from "./theme-manifest"
 import { findStoreRoot } from "../../utils/store"
 import { checkImageSizes } from "./images"
+import { checkLayout } from "./layout"
+import { DEPRECATED_DIR, NEW_BROWSER_SCRIPT, readEntrySource } from "../../utils/extension"
 import { ENGINE_CHALLENGES, type CheckResult, type ExtensionKind, type RunSummary } from "./types"
 
 const readJson = async <T>(path: string): Promise<T | null> => {
@@ -80,7 +82,7 @@ const checkThemePaths = async (
   return results
 }
 
-const SOURCE_EXT = /\.(js|mjs|cjs|ts)$/
+const SOURCE_EXT = /\.(js|mjs|cjs|ts|jsx|tsx)$/
 const PLUGIN_LITERAL_RE = /(["'`])\/api\/plugin\/([A-Za-z0-9._-]+)((?:\/[^"'`]*)?)\1/g
 const PLUGIN_LITERAL_TEST = /(["'`])\/api\/plugin\/[A-Za-z0-9._-]+/
 const BASENAME_DIR_RE = /basename\(\s*ctx\.dir\s*\)/g
@@ -116,7 +118,10 @@ const checkRouteConventions = async (dir: string, doFix: boolean): Promise<Check
   } catch {
     return results
   }
-  const sourceFiles = entries.filter((e) => SOURCE_EXT.test(e))
+  const deprecated = await readdir(join(dir, DEPRECATED_DIR)).catch((): string[] => [])
+  const sourceFiles = [...entries, ...deprecated.map((file) => `${DEPRECATED_DIR}/${file}`)].filter(
+    (file) => SOURCE_EXT.test(file) && !NEW_BROWSER_SCRIPT.test(file),
+  )
   let hadFindings = false
 
   for (const file of sourceFiles) {
@@ -185,7 +190,7 @@ const checkRouteConventions = async (dir: string, doFix: boolean): Promise<Check
   return results
 }
 
-const FAVICON_SOURCE_EXT = /\.(js|mjs|cjs|ts|html)$/
+const FAVICON_SOURCE_EXT = /\.(js|mjs|cjs|ts|jsx|tsx|html)$/
 const HAND_BUILT_FAVICON_RE = /\/api\/proxy\/favicon\?domain=/
 const FAVICON_SIGNER_RE = /\bsignFaviconUrl\b/
 
@@ -230,7 +235,6 @@ export const checkFaviconUrls = async (dir: string): Promise<CheckResult[]> => {
 export const usesFaviconSigner = async (dir: string): Promise<boolean> =>
   (await readPluginSources(dir)).some(({ src }) => FAVICON_SIGNER_RE.test(src))
 
-const ENTRY_FILES = ["index.ts", "index.js"]
 const CHALLENGES_RE = /(?<![.\w$])challenges\s*[:=]\s*(\[[^\]]*\]|[^\s,;}]+)/
 const HANDLES_CHALLENGES_RE = /(?<![.\w$])handlesChallenges\s*[:=]\s*([^\s,;}]+)/
 const STRING_LITERAL_RE = /^(["'`])([^"'`]*)\1$/
@@ -238,16 +242,8 @@ const STRING_LITERAL_RE = /^(["'`])([^"'`]*)\1$/
 const HOME_CARDS_RE = /(?<![.\w$])homeCards\s*:\s*([^,}\n]+)/
 const NOT_A_SWITCH_RE = /^(["'`\d[{]|null\b|undefined\b)/
 
-const readEntrySource = async (dir: string): Promise<string | null> => {
-  for (const file of ENTRY_FILES) {
-    try {
-      return await readFile(join(dir, file), "utf-8")
-    } catch {
-      continue
-    }
-  }
-  return null
-}
+const hasBrowserScript = async (dir: string): Promise<boolean> =>
+  (await readdir(dir)).some((file) => file === "script.js" || NEW_BROWSER_SCRIPT.test(file))
 
 export const checkChallengesValue = (raw: string): CheckResult => {
   const label = '"challenges" is valid'
@@ -292,8 +288,8 @@ export const checkHomeCards = async (dir: string): Promise<CheckResult[]> => {
   if (NOT_A_SWITCH_RE.test(raw)) {
     return [{ label, status: "fail", detail: `must be true, false or a function, got ${raw}` }]
   }
-  if (raw !== "false" && !(await exists(join(dir, "script.js")))) {
-    return [{ label, status: "warn", detail: "no script.js to add the cards to the home page" }]
+  if (raw !== "false" && !(await hasBrowserScript(dir))) {
+    return [{ label, status: "warn", detail: "no script.js or .client.jsx to add the cards to the home page" }]
   }
   return [{ label, status: "pass" }]
 }
@@ -404,7 +400,7 @@ export const runChecks = async (
     results.push({
       label: "extension type detected",
       status: "fail",
-      detail: "no theme.json or index.{ts,js} found, and parent folder doesn't match a known category",
+      detail: "no theme.json, index.jsx or index.{ts,js} found, and parent folder doesn't match a known category",
     })
     return { results, failed: true }
   }
@@ -440,6 +436,9 @@ export const runChecks = async (
     const homeChecks = await checkHomeCards(dir)
     results.push(...homeChecks)
     if (homeChecks.some((c) => c.status === "fail")) failed = true
+    const layoutChecks = await checkLayout(dir)
+    results.push(...layoutChecks)
+    if (layoutChecks.some((c) => c.status === "fail")) failed = true
   }
 
   results.push(...(await checkImageSizes(dir)))

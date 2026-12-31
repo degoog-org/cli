@@ -1,0 +1,145 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { migratePlugin } from "../../src/commands/migrate/migrate";
+import { exists } from "../../src/utils/files";
+import { clearFolders, folder, read } from "../helpers/folders";
+
+const PLAIN = "This file is deprecated, please don't maintain it.";
+const OWN = "@fccview here - this file is deprecated";
+
+afterAll(clearFolders);
+
+describe("migrate moves a plugin", () => {
+  test("old entry goes to deprecated, what old degoog opens by name stays", async () => {
+    const dir = await folder({
+      "index.js": 'export default { name: "weather", init: (ctx) => ctx.readFile("card.html") };\n',
+      "script.js": "console.log(1);\n",
+      "style.css": "body {}\n",
+      "template.html": "<p></p>\n",
+      "card.html": "<p></p>\n",
+      "locales/en.json": "{}\n",
+    });
+
+    const { status } = await migratePlugin(dir);
+
+    expect(status).toBe("move");
+    expect(await read(dir, "deprecated/index.ts")).toStartWith("export default");
+    expect(await read(dir, "index.js")).toEndWith('export { default } from "./deprecated/index.ts";\n');
+    for (const file of ["index.js", "script.js"]) {
+      expect(await read(dir, file)).toContain(PLAIN);
+      expect(await read(dir, file)).toContain("The one you want is index.jsx");
+    }
+    expect(await read(dir, "style.css")).toContain("The one you want is index.css");
+    expect(await read(dir, "template.html")).toBe("<p></p>\n");
+    expect(await read(dir, "card.html")).toBe("<p></p>\n");
+    expect(await exists(join(dir, "locales/en.json"))).toBe(true);
+    expect(await exists(join(dir, "index.jsx"))).toBe(false);
+    expect(await exists(join(dir, "index.css"))).toBe(false);
+  });
+
+  test("imports move along and the plugin still loads with the same exports", async () => {
+    const dir = await folder({
+      "index.js": [
+        'import { render } from "./src/render.js";',
+        'import { URL_OF } from "./url.js";',
+        'import tpl from "./template.html" with { type: "text" };',
+        "export const routes = [];",
+        "export default { name: render(URL_OF, tpl) };",
+        "",
+      ].join("\n"),
+      "src/render.js": 'import { dot } from "../url.js";\nexport const render = (a, b) => a + dot + b.trim();\n',
+      "url.js": 'export const URL_OF = "u";\nexport const dot = ".";\n',
+      "script.js": 'import(`/plugins/${__PLUGIN_ID__}/url.js`);\n',
+      "template.html": "tpl\n",
+    });
+
+    await migratePlugin(dir);
+    const loaded = await import(join(dir, "index.js"));
+
+    expect(loaded.default.name).toBe("u.tpl");
+    expect(loaded.routes).toEqual([]);
+    expect(await exists(join(dir, "src"))).toBe(false);
+    expect(await exists(join(dir, "url.js"))).toBe(true);
+    expect(await read(dir, "deprecated/index.ts")).toContain('from "../url.js"');
+    expect(await read(dir, "deprecated/index.ts")).toContain('from "../template.html"');
+    expect(await read(dir, "deprecated/src/render.js")).toContain('from "../../url.js"');
+  });
+
+  test("a CommonJS plugin gets both lines and keeps working", async () => {
+    const dir = await folder({
+      "index.js": 'const slot = { name: "rss" };\nmodule.exports = slot;\nmodule.exports.routes = [1];\n',
+    });
+
+    await migratePlugin(dir);
+    const loaded = await import(join(dir, "index.js"));
+
+    expect(loaded.default.name).toBe("rss");
+    expect(loaded.routes).toEqual([1]);
+  });
+
+  test("the store author keeps their own words", async () => {
+    const root = await folder({
+      "package.json": JSON.stringify({ author: "fccview", plugins: [] }),
+      "plugins/a/index.js": "export default {};\n",
+    });
+
+    await migratePlugin(join(root, "plugins/a"));
+
+    expect(await read(root, "plugins/a/index.js")).toContain(OWN);
+  });
+
+  test("a second run changes nothing", async () => {
+    const dir = await folder({ "index.js": "export default {};\n", "style.css": '@charset "utf-8";\nbody {}\n' });
+    await migratePlugin(dir);
+    const shim = await read(dir, "index.js");
+    const css = await read(dir, "style.css");
+
+    const { status } = await migratePlugin(dir);
+
+    expect(status).toBe("done");
+    expect(await read(dir, "index.js")).toBe(shim);
+    expect(await read(dir, "style.css")).toBe(css);
+    expect(css).toStartWith('@charset "utf-8";\n/**');
+  });
+});
+
+describe("migrate leaves a plugin alone", () => {
+  const CASES: Record<string, Record<string, string>> = {
+    "it reads differently as TypeScript": {
+      "index.js": 'import { unused } from "./side.js";\nexport default {};\n',
+      "side.js": "globalThis.side = 1;\nexport const unused = 1;\n",
+    },
+    "a comparison would turn into a call as TypeScript": {
+      "index.js": "export default { run: (x) => x < 1 > (2) };\n",
+    },
+    "it needs an app restart": { "index.js": "export default { needsAppRestart: true };\n" },
+    "it sets a default shortcut": { "index.js": 'export default { defaultBinding: { key: "k" } };\n' },
+    "it looks for files from where it sits": {
+      "index.js": "export default { dir: import.meta.dir };\n",
+    },
+    "it computes what to import": {
+      "index.js": 'export default { load: (name) => import(`./parts/${name}.js`) };\n',
+    },
+    "something is already in the way": {
+      "index.js": "export default {};\n",
+      "deprecated/index.ts": "export default {};\n",
+    },
+    "an import points nowhere": { "index.js": 'import "./gone.js";\nexport default {};\n' },
+    "the new entry imports the old one": {
+      "index.js": "export default {};\n",
+      "index.jsx": 'import old from "./index.js";\nexport default old;\n',
+    },
+  };
+
+  for (const [why, files] of Object.entries(CASES)) {
+    test(why, async () => {
+      const dir = await folder(files);
+
+      const { status, results } = await migratePlugin(dir);
+
+      expect(status).toBe("left");
+      expect(results[0]?.status).toBe("warn");
+      expect(await read(dir, "index.js")).toBe(files["index.js"]!);
+    });
+  }
+});

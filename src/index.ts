@@ -3,6 +3,7 @@ import { loginCmd } from "./commands/login"
 import { createCmd } from "./commands/create"
 import { searchCmd } from "./commands/search"
 import { doctorCmd } from "./commands/doctor"
+import { migrateCmd } from "./commands/migrate"
 import { title, t } from "./utils/theme"
 import { checkLatest, VERSION, updateCmd } from "./utils/version"
 import { argv } from "./utils/argv"
@@ -16,6 +17,7 @@ const SUBCOMMANDS: Record<string, () => Promise<void>> = {
   login:  async () => { await loginCmd() },
   search: async () => { await searchCmd() },
   doctor: async () => { await doctorCmd() },
+  migrate: async () => { await migrateCmd() },
 }
 
 const usage = () => `degoog-cli v${VERSION}
@@ -52,6 +54,9 @@ commands:
              [path]                   default: current directory
              --fix                    apply safe fixes, including registering orphan folders
              --plugin-type <type>     type used when registering orphan plugin folders
+  migrate  move an old plugin's server code into deprecated/
+             [target]                 plugin folder, plugin name or store root
+                                      default: current directory
 
 global:
   -y, --yes, --headless    never prompt, use flags and defaults
@@ -101,6 +106,7 @@ const main = async () => {
       { value: "search", label: t.text("Search"),           hint: "search your degoog instance from the terminal" },
       { value: "login",  label: t.text("Login / Setup"),    hint: "configure your instance and author details" },
       { value: "doctor", label: t.text("Doctor"),           hint: "validate a local extension folder" },
+      { value: "migrate", label: t.text("Migrate"),        hint: "move an old plugin into deprecated/" },
       { value: "exit",   label: t.muted("Exit") },
     ]
 
@@ -119,6 +125,7 @@ const main = async () => {
     if (action === "create") await createCmd()
     if (action === "search") await searchCmd()
     if (action === "doctor") await doctorCmd()
+    if (action === "migrate") await migrateCmd()
   }
 }
 

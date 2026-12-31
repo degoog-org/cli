@@ -1,5 +1,6 @@
 import { join, basename, dirname } from "node:path"
 import { exists } from "../../utils/files"
+import { findOldEntry, hasNewEntry } from "../../utils/extension"
 import { readStoreManifest } from "../../utils/store"
 import type { ExtensionKind, Target } from "./types"
 
@@ -21,9 +22,7 @@ const detectKindFromParent = (dir: string): ExtensionKind => {
 
 export const isExtensionDir = async (dir: string): Promise<boolean> => {
   if (await exists(join(dir, "theme.json"))) return true
-  if (await exists(join(dir, "index.ts"))) return true
-  if (await exists(join(dir, "index.js"))) return true
-  return false
+  return (await findOldEntry(dir)) !== null || (await hasNewEntry(dir))
 }
 
 export const detectExtKind = async (dir: string): Promise<ExtensionKind> => {
