@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { migratePlugin } from "../../src/commands/migrate/migrate";
+import { migratePlugin } from "../../src/deprecated/migrate/migrate";
 import { exists } from "../../src/utils/files";
 import { clearFolders, folder, read } from "../helpers/folders";
 
@@ -28,6 +28,7 @@ describe("migrate moves a plugin", () => {
     for (const file of ["index.js", "script.js"]) {
       expect(await read(dir, file)).toContain(PLAIN);
       expect(await read(dir, file)).toContain("The one you want is index.jsx");
+      expect(await read(dir, file)).toContain("Next step: in a few releases, move this file into deprecated/");
     }
     expect(await read(dir, "style.css")).toContain("The one you want is index.css");
     expect(await read(dir, "template.html")).toBe("<p></p>\n");

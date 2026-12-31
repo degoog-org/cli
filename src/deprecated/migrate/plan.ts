@@ -1,17 +1,10 @@
+/** @deprecated old extension system */
+
 import { readFile, readdir } from "node:fs/promises"
 import { isBuiltin } from "node:module"
 import { basename, dirname, join, relative } from "node:path"
+import { NEW_BROWSER_SCRIPT, NEW_ENTRY, NEW_STYLES, findOldEntry, isFile } from "../../utils/extension"
 import {
-  DEPRECATED_DIR,
-  DEPRECATED_ENTRY,
-  NEW_BROWSER_SCRIPT,
-  NEW_ENTRY,
-  NEW_STYLES,
-  findOldEntry,
-  isFile,
-} from "../../utils/extension"
-import {
-  SPECIFIER_RE,
   candidates,
   importGraph,
   isInside,
@@ -21,6 +14,7 @@ import {
   toPosix,
   type Loader,
 } from "../../utils/imports"
+import { DEPRECATED_DIR, DEPRECATED_ENTRY } from "../paths"
 
 export type Move = { from: string; to: string; content?: string | undefined }
 
@@ -34,6 +28,7 @@ const STAY_DIRS = ["locales", "screenshots"]
 const SKIP_DIRS = new Set([DEPRECATED_DIR, "node_modules", ...STAY_DIRS])
 const TEXT_FILE = /\.(js|mjs|cjs|ts|jsx|tsx|html|css|json)$/
 
+const SPECIFIER_RE = /((?<![\w$.])(?:from|import|require)\s*\(?\s*)(["'`])(\.\.?(?:\/[^"'`\n$]*)?)\2/g
 const NEEDS_APP_RESTART = /\bneedsAppRestart\s*[:=]\s*true\b/
 const DEFAULT_SHORTCUT = /\bdefaultBinding\b/
 const COMMONJS = /(?<![\w$.])(?:module\.exports|exports\.[A-Za-z_$])/

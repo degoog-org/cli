@@ -15,8 +15,6 @@ const LOADERS: Record<string, Loader> = {
 
 const SUFFIXES = [".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx", ".json"]
 
-export const SPECIFIER_RE = /((?<![\w$.])(?:from|import|require)\s*\(?\s*)(["'`])(\.\.?(?:\/[^"'`\n$]*)?)\2/g
-
 export const loaderFor = (file: string): Loader | undefined => LOADERS[extname(file)]
 
 export const toPosix = (path: string): string => path.split(sep).join("/")

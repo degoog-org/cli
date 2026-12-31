@@ -1,8 +1,10 @@
+/** @deprecated old extension system */
+
 import { relative } from "node:path"
 import { findStoreRoot } from "../../utils/store"
-import { DEPRECATED_DIR, DEPRECATED_ENTRY } from "../../utils/extension"
 import { toPosix } from "../../utils/imports"
-import type { CheckResult } from "../doctor/types"
+import type { CheckResult } from "../../commands/doctor/types"
+import { DEPRECATED_DIR, DEPRECATED_ENTRY } from "../paths"
 import { applyMigration } from "./apply"
 import { markOldFiles } from "./notes"
 import { planMigration, type Plan } from "./plan"

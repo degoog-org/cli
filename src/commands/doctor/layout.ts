@@ -1,5 +1,6 @@
-import { join, relative } from "node:path"
-import { DEPRECATED_DIR, NEW_BROWSER_SCRIPT, NEW_ENTRY, hasNewEntry, isFile } from "../../utils/extension"
+import { relative } from "node:path"
+import { NEW_BROWSER_SCRIPT, NEW_ENTRY, hasNewEntry } from "../../utils/extension"
+import { checkDeprecatedEntry } from "../../deprecated/layout" // @deprecated old extension system
 import { importGraph, toPosix } from "../../utils/imports"
 import type { CheckResult } from "./types"
 
@@ -15,15 +16,7 @@ const exposedServerFiles = async (dir: string): Promise<string[]> => {
 }
 
 export const checkLayout = async (dir: string): Promise<CheckResult[]> => {
-  const results: CheckResult[] = []
-
-  if (await isFile(join(dir, DEPRECATED_DIR, "index.js"))) {
-    results.push({
-      label: `${DEPRECATED_DIR}/index.js`,
-      status: "fail",
-      detail: "anybody can download this, call it index.ts",
-    })
-  }
+  const results: CheckResult[] = await checkDeprecatedEntry(dir) // @deprecated old extension system
 
   if (!(await hasNewEntry(dir))) return results
 

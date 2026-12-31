@@ -73,6 +73,16 @@ describe("doctor and index.jsx", () => {
     ]);
   });
 
+  test("moving the old index.js in next to index.ts is fine", async () => {
+    const dir = await folder({
+      "index.jsx": NEW_ONLY,
+      "deprecated/index.js": 'export * from "./deprecated/index.ts";\n',
+      "deprecated/index.ts": "export default {};\n",
+    });
+
+    expect((await checkLayout(dir)).filter((result) => result.status === "fail")).toEqual([]);
+  });
+
   test("settings are still read after the old entry moved", async () => {
     const dir = await folder({
       "index.js": 'export * from "./deprecated/index.ts";\n',

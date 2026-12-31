@@ -1,3 +1,5 @@
+/** @deprecated old extension system */
+
 import { mkdir, readdir, rename, rmdir, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import type { Move, Plan } from "./plan"

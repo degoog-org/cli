@@ -1,3 +1,5 @@
+/** @deprecated old extension system */
+
 import { basename, join, relative, resolve } from "node:path"
 import { t } from "../../utils/theme"
 import { logger } from "../../utils/logger"
@@ -7,9 +9,9 @@ import { promptText } from "../../utils/prompts"
 import { exists } from "../../utils/files"
 import { findStoreRoot, readStoreManifest } from "../../utils/store"
 import { toPosix } from "../../utils/imports"
-import { detectExtKind, isExtensionDir } from "../doctor/detect"
-import { runChecks } from "../doctor/checks"
-import { printResults } from "../doctor/report"
+import { detectExtKind, isExtensionDir } from "../../commands/doctor/detect"
+import { runChecks } from "../../commands/doctor/checks"
+import { printResults } from "../../commands/doctor/report"
 import { migratePlugin } from "./migrate"
 
 const findTarget = async (cwd: string, arg: string): Promise<string> => {
@@ -65,6 +67,7 @@ export const migrateCmd = async (): Promise<void> => {
   if (count.move > 0) {
     ui.info(t.muted("next: write index.jsx and index.css in each moved plugin"))
   }
+  ui.info(t.muted("next step: in a few releases, move the old files into deprecated/"))
   const summary = [
     `${count.move} moved`,
     count.done > 0 ? `${count.done} had nothing to move` : "",

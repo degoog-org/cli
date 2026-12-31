@@ -6,7 +6,8 @@ import { checkThemeManifest } from "./theme-manifest"
 import { findStoreRoot } from "../../utils/store"
 import { checkImageSizes } from "./images"
 import { checkLayout } from "./layout"
-import { DEPRECATED_DIR, NEW_BROWSER_SCRIPT, readEntrySource } from "../../utils/extension"
+import { NEW_BROWSER_SCRIPT, readEntrySource } from "../../utils/extension"
+import { DEPRECATED_DIR } from "../../deprecated/paths" // @deprecated old extension system
 import { ENGINE_CHALLENGES, type CheckResult, type ExtensionKind, type RunSummary } from "./types"
 
 const readJson = async <T>(path: string): Promise<T | null> => {

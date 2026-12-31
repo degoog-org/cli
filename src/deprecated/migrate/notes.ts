@@ -1,3 +1,5 @@
+/** @deprecated old extension system */
+
 import { readFile, readdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { NEW_BROWSER_SCRIPT, NEW_STYLES, hasNewEntry, NEW_ENTRY } from "../../utils/extension"
@@ -22,7 +24,12 @@ const EVERYONE_LINES = [
 
 export const deprecationNote = (file: string, official: boolean): string => {
   const target = file.endsWith(".css") ? "index.css" : NEW_ENTRY
-  const lines = [...(official ? STORE_AUTHOR_LINES : EVERYONE_LINES), `The one you want is ${target}`]
+  const lines = [
+    ...(official ? STORE_AUTHOR_LINES : EVERYONE_LINES),
+    `The one you want is ${target}`,
+    "",
+    "Next step: in a few releases, move this file into deprecated/",
+  ]
   return ["/**", ...lines.map((line) => (line ? ` * ${line}` : " *")), " */", ""].join("\n")
 }
 
