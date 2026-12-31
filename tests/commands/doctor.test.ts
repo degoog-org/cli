@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { declaresChallenges, runChecks } from "../../src/commands/doctor/checks";
 import { isExtensionDir } from "../../src/commands/doctor/detect";
+import { checkLayout } from "../../src/commands/doctor/layout";
 import { runStoreChecks } from "../../src/commands/doctor/store";
 import type { StoreManifest } from "../../src/commands/doctor/types";
 import { clearFolders, folder, read } from "../helpers/folders";
