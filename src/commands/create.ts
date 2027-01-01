@@ -8,7 +8,13 @@ import { generateAutocomplete } from "../generators/autocomplete";
 import { generateFavicon } from "../generators/favicon";
 import { generateTheme, needsToolkit, pickThemeParts, THEME_PARTS } from "../generators/theme";
 import { generatePluginMid } from "../generators/plugin-mid";
-import { generatePlugin, howToTry, isToolkitPlugin, pluginDescription } from "../generators/plugin";
+import {
+  canHaveHomeCard,
+  generatePlugin,
+  howToTry,
+  isToolkitPlugin,
+  pluginDescription,
+} from "../generators/plugin";
 import { loadConfig } from "../config/store";
 import { argv, positionalsAfter } from "../utils/argv";
 import { authorJsonTpl, exists, writeOut } from "../utils/files";
@@ -181,11 +187,12 @@ export const createCmd = async () => {
   const outDir = toolkitPlugin ? await pluginOutDir(config) : await resolveOutDir(extType, config)
   if (!outDir) return
 
-  if (toolkitPlugin && argv.homeCards) {
-    ui.warn("home cards aren't part of the new plugin shape yet, made without them")
+  const homeCards = argv.homeCards === true && canHaveHomeCard(extType)
+  if (toolkitPlugin && argv.homeCards && !homeCards) {
+    ui.warn(`home cards go with ${ExtType.PluginBang} or ${ExtType.PluginSlot}, made without them`)
   }
 
-  const ctx: GeneratorCtx = { name, outDir, config, challenges, handlesChallenges }
+  const ctx: GeneratorCtx = { name, outDir, config, challenges, handlesChallenges, homeCards }
   if (themeParts) ctx.themeParts = themeParts
 
   let toolkit = toolkitPlugin
@@ -204,7 +211,7 @@ export const createCmd = async () => {
       extType,
       challenges,
       toolkit,
-      pluginDescription(extType, name),
+      pluginDescription(extType, name, homeCards),
     )
   } else if (toolkitPlugin) {
     await writeOut(join(createdPath, "author.json"), authorJsonTpl(config))
@@ -214,7 +221,7 @@ export const createCmd = async () => {
     toolkitPlugin
       ? [
           `put ${name}/ in your degoog's data/plugins folder`,
-          `restart degoog ${TOOLKIT_MIN_DEGOOG_VERSION} or newer with DEGOOG_WATCH=true, then ${howToTry(extType, name)}`,
+          `restart degoog ${TOOLKIT_MIN_DEGOOG_VERSION} or newer with DEGOOG_WATCH=true, then ${howToTry(extType, name, homeCards)}`,
           "your next edits need no restart",
         ].join("\n")
       : `That's it, you now have a sexy template for your extension. Have fun making it your own!`,

@@ -61,6 +61,24 @@ describe("create writes the new plugin shape", () => {
     });
   }
 
+  for (const [type, hasCommand] of [["plugin-bang", true], ["plugin-slot", false]] as const) {
+    test(`${type} with --home-cards puts a slot on the home page`, async () => {
+      const root = await folder({});
+
+      expect(await run(root, "create", "books", "--type", type, "--home-cards")).toBe(0);
+
+      const code = await read(root, "plugins/books/index.jsx");
+      const strings = JSON.parse(await read(root, "plugins/books/locales/en.json"));
+      const asked = [...code.matchAll(/\bt\("([\w-]+)"/g)].map((match) => match[1]!);
+
+      expect(code).toContain('position: "home"');
+      expect(code).not.toContain("homeCards");
+      expect(code.includes("command:")).toBe(hasCommand);
+      expect(Object.keys(strings).sort()).toEqual([...new Set(asked)].sort());
+      expect(await run(root, "doctor", ".")).toBe(0);
+    });
+  }
+
   test("a folder that already has its own package.json keeps it", async () => {
     const root = await folder({ "package.json": '{ "name": "mine" }\n' });
 

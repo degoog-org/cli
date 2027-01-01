@@ -19,6 +19,7 @@ export type GeneratorCtx = {
   challenges?: boolean
   handlesChallenges?: boolean
   themeParts?: string[]
+  homeCards?: boolean
 }
 
 export type Config = {

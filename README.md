@@ -99,7 +99,9 @@ The types are:
 | `plugin-middleware` | Hooks into request flows                                    |
 | `plugin-routes`     | Custom HTTP endpoints                                       |
 
-`plugin-bang`, `plugin-slot`, `plugin-tab`, `plugin-intercept` and `plugin-routes` write the `index.jsx` shape. The other types haven't changed. Home page cards aren't part of the new shape yet.
+`plugin-bang`, `plugin-slot`, `plugin-tab`, `plugin-intercept` and `plugin-routes` write the `index.jsx` shape. The other types haven't changed.
+
+Pass `--home-cards` to `plugin-bang` for a command with a card on the home page, or to `plugin-slot` for the card alone.
 
 ## Theme parts
 
@@ -163,7 +165,7 @@ degoog-cli doctor ./my-store --fix --plugin-type command
 
 | Command  | Flags                                                                                                                                       | Headless defaults                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `create` | `<name>` (or `--name`), `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--include <parts\|all>` | A name is required, `--type` defaults to `plugin-bang`. The new plugins go to `plugins/`, other types to the store category, otherwise `.` |
+| `create` | `<name>` (or `--name`), `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--home-cards`, `--include <parts\|all>` | A name is required, `--type` defaults to `plugin-bang`. The new plugins go to `plugins/`, other types to the store category, otherwise `.` |
 | `search` | `<query>`, `--json`, `--limit <n>`                                                                                                          | Query is required. `--json` always skips the result browser                                   |
 | `login`  | `--instance-url` (or `DEGOOG_INSTANCE_URL`), `--api-key` (or `DEGOOG_API_KEY`), `--username`, `--website`                                   | Only the values you pass are changed                                                          |
 | `doctor` | `[path]`, `--fix`, `--plugin-type <command\|slot\|interceptor\|search-result-tab>`                                                          | Path defaults to the current directory. Orphan folders are only registered with `--fix`       |

@@ -38,6 +38,7 @@ commands:
              --init-store             create a store with every category folder
              --challenges             engine: site uses an Anubis proof-of-work page
              --handles-challenges     transport: drives a real browser past proof-of-work pages
+             --home-cards             bang or slot plugin: it puts a card on the home page
              --include <parts>        theme: comma-separated parts, or "all" (default: css)
                                       ${THEME_PARTS.join(", ")}
                                       css-vars, layer-core-css, regions, script and the

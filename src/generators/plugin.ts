@@ -86,6 +86,36 @@ const routes: PluginShape = {
   tryIt: (name) => `open /api/plugin/${name}/hello on your degoog`,
 }
 
+const homeSlot = `  slot: {
+    position: "home",
+    execute: (_query, { t }) => (
+      <Card title={t("title")}>
+        <p>{t("home")}</p>
+      </Card>
+    ),
+  },`
+
+const commandAtHome: PluginShape = {
+  description: (name) => `Say hello with !${name}, with a card on the home page.`,
+  card: true,
+  part: (name, title) => `${command.part(name, title)}\n${homeSlot}`,
+  strings: (name, title) => ({ ...command.strings(name, title), home: `Search !${name} world to try it.` }),
+  tryIt: (name) => `open the home page, or search !${name} world`,
+}
+
+const cardAtHome: PluginShape = {
+  description: () => "Put a card on the home page.",
+  card: true,
+  part: () => homeSlot,
+  strings: (_name, title) => ({ title, home: "This card is on the home page." }),
+  tryIt: () => "open the home page",
+}
+
+const HOME_SHAPES: Partial<Record<ExtType, PluginShape>> = {
+  [ExtType.PluginBang]: commandAtHome,
+  [ExtType.PluginSlot]: cardAtHome,
+}
+
 const SHAPES: Partial<Record<ExtType, PluginShape>> = {
   [ExtType.PluginBang]: command,
   [ExtType.PluginSlot]: slot,
@@ -96,15 +126,21 @@ const SHAPES: Partial<Record<ExtType, PluginShape>> = {
 
 export const isToolkitPlugin = (extType: ExtType): boolean => extType in SHAPES
 
+export const canHaveHomeCard = (extType: ExtType): boolean => extType in HOME_SHAPES
+
+const shapeOf = (extType: ExtType, homeCards = false): PluginShape | undefined =>
+  (homeCards ? HOME_SHAPES[extType] : undefined) ?? SHAPES[extType]
+
 const titleOf = (name: string): string => {
   const words = name.replaceAll("-", " ")
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-export const pluginDescription = (extType: ExtType, name: string): string =>
-  SHAPES[extType]?.description(name) ?? ""
+export const pluginDescription = (extType: ExtType, name: string, homeCards?: boolean): string =>
+  shapeOf(extType, homeCards)?.description(name) ?? ""
 
-export const howToTry = (extType: ExtType, name: string): string => SHAPES[extType]?.tryIt(name) ?? ""
+export const howToTry = (extType: ExtType, name: string, homeCards?: boolean): string =>
+  shapeOf(extType, homeCards)?.tryIt(name) ?? ""
 
 const indexTpl = (shape: PluginShape, name: string): string => {
   const title = titleOf(name)
@@ -120,7 +156,7 @@ ${shape.part(name, title)}
 }
 
 export const generatePlugin = (extType: ExtType) => async (ctx: GeneratorCtx): Promise<string> => {
-  const shape = SHAPES[extType]!
+  const shape = shapeOf(extType, ctx.homeCards)!
   const strings = shape.strings(ctx.name, titleOf(ctx.name))
   return scaffoldDir(ctx.outDir, ctx.name, {
     "index.jsx": indexTpl(shape, ctx.name),
