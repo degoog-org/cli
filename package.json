@@ -11,7 +11,8 @@
     "build:mac-x64": "bun build --compile --target=bun-darwin-x64 src/index.ts --outfile dist/degoog-cli-darwin-x64",
     "build:mac-arm64": "bun build --compile --target=bun-darwin-arm64 src/index.ts --outfile dist/degoog-cli-darwin-arm64",
     "build:win": "bun build --compile --target=bun-windows-x64 src/index.ts --outfile dist/degoog-cli-windows-x64.exe",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@clack/prompts": "^1.8.1"

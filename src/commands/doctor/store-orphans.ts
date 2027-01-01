@@ -77,10 +77,9 @@ const buildEntry = (orphan: Orphan, type?: PluginType): StoreEntry => {
 }
 
 export type OrphanResolution = {
-  byCategory: Map<ExtensionCategory, StoreEntry[]>
-  added: number
-  skipped: number
-}
+  byCategory: Map<ExtensionCategory, StoreEntry[]>;
+  added: number;
+};
 
 const isPluginType = (v: string | undefined): v is PluginType =>
   (PLUGIN_TYPES as readonly string[]).includes(v ?? "")
@@ -101,9 +100,8 @@ export const resolveOrphans = async (
   const result: OrphanResolution = {
     byCategory: new Map(),
     added: 0,
-    skipped: 0,
-  }
-  if (orphans.length === 0) return result
+  };
+  if (orphans.length === 0) return result;
 
   ui.step(t.brand("orphan folders"))
   for (const o of orphans) {
@@ -117,19 +115,17 @@ export const resolveOrphans = async (
       true,
     )
 
-  if (!register) {
-    result.skipped = orphans.length
-    return result
-  }
+  if (!register) return result;
 
   for (const o of orphans) {
     let type: PluginType | undefined
     if (o.category === "plugins") {
       type = await pickPluginType(o)
       if (!type) {
-        console.log(`  ${t.warning("WARN")}  ${o.relPath} ${t.muted(`- skipped, pass --plugin-type <${PLUGIN_TYPES.join("|")}> to register it`)}`)
-        result.skipped++
-        continue
+        console.log(
+          `  ${t.warning("WARN")}  ${o.relPath} ${t.muted(`- skipped, pass --plugin-type <${PLUGIN_TYPES.join("|")}> to register it`)}`,
+        );
+        continue;
       }
     }
     const entry = buildEntry(o, type)

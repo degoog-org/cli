@@ -13,9 +13,11 @@ import {
   validateChallengesMinVersion,
   validateFaviconSignerMinVersion,
   validateToolkitMinVersion,
-} from "./store-validate"
-import { usesThemeToolkit } from "./theme-manifest"
-import { collectOrphans, resolveOrphans } from "./store-orphans"
+  validateNewOnlyMinVersion,
+} from "./store-validate";
+import { isNewOnly } from "../../utils/extension";
+import { usesThemeToolkit } from "./theme-manifest";
+import { collectOrphans, resolveOrphans } from "./store-orphans";
 import {
   EXTENSION_CATEGORIES,
   CATEGORY_TO_KIND,
@@ -32,9 +34,9 @@ const writeManifest = async (path: string, manifest: StoreManifest): Promise<voi
 
 const tallyResults = (results: CheckResult[], summary: StoreRunSummary): void => {
   for (const r of results) {
-    if (r.status === "pass") summary.passed++
-    else if (r.status === "fix") summary.fixed++
-    else summary.failed++
+    if (r.status === "pass") summary.passed++;
+    else if (r.status === "fix") summary.fixed++;
+    else if (r.status === "fail") summary.failed++;
   }
 }
 
@@ -95,9 +97,8 @@ const handleOrphans = async (
   const orphans = await collectOrphans(storeDir, manifest)
   if (orphans.length === 0) return false
 
-  const resolution = await resolveOrphans(orphans, doFix)
-  summary.fixed += resolution.added
-  summary.failed += resolution.skipped
+  const resolution = await resolveOrphans(orphans, doFix);
+  summary.fixed += resolution.added;
 
   if (resolution.added === 0) return false
 
@@ -113,7 +114,8 @@ const runExtensionChecks = async (
   manifest: StoreManifest,
   doFix: boolean,
   summary: StoreRunSummary,
-): Promise<void> => {
+): Promise<boolean> => {
+  let mutated = false;
   for (const category of EXTENSION_CATEGORIES) {
     const raw = manifest[category]
     if (!Array.isArray(raw)) continue
@@ -133,6 +135,11 @@ const runExtensionChecks = async (
       if (kind === "plugin" && (await usesFaviconSigner(full))) {
         results.push(validateFaviconSignerMinVersion(entry))
       }
+      if (kind === "plugin" && (await isNewOnly(full))) {
+        const version = validateNewOnlyMinVersion(entry, doFix);
+        if (version.status === "fix") mutated = true;
+        results.push(version);
+      }
       if (kind === "theme" && (await usesThemeToolkit(full))) {
         results.push(validateToolkitMinVersion(entry))
       }
@@ -140,7 +147,8 @@ const runExtensionChecks = async (
       tallyResults(results, summary)
     }
   }
-}
+  return mutated;
+};
 
 export const runStoreChecks = async (
   storeDir: string,
@@ -168,7 +176,9 @@ export const runStoreChecks = async (
     await writeManifest(manifestPath, manifest)
   }
 
-  await runExtensionChecks(storeDir, manifest, doFix, summary)
+  if (await runExtensionChecks(storeDir, manifest, doFix, summary)) {
+    await writeManifest(manifestPath, manifest);
+  }
 
   return summary
 }

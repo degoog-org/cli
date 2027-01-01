@@ -1,8 +1,8 @@
-import { mkdir, writeFile, access } from "node:fs/promises"
-import { join, resolve, dirname } from "node:path"
-import { logger } from "./logger"
-import type { Config } from "../types"
-import { HTMLBundle } from "bun"
+import { mkdir, writeFile, access, readdir } from "node:fs/promises";
+import { join, resolve, dirname } from "node:path";
+import { logger } from "./logger";
+import type { Config } from "../types";
+import { HTMLBundle } from "bun";
 
 export const mkdirp = async (dir: string) => {
   await mkdir(dir, { recursive: true })
@@ -24,6 +24,14 @@ export const writeOut = async (filePath: string, content: string | HTMLBundle) =
 
 export const resolveOut = (outDir: string, name: string) =>
   resolve(process.cwd(), outDir, name)
+
+export const isTaken = async (dir: string): Promise<boolean> => {
+  try {
+    return (await readdir(dir)).length > 0;
+  } catch {
+    return exists(dir);
+  }
+};
 
 export const scaffoldDir = async (
   outDir: string,
