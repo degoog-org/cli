@@ -71,12 +71,11 @@ describe("create writes the new plugin shape", () => {
     expect(await run(root, "doctor", "plugins/books")).toBe(0);
   });
 
-  test("the store it writes passes doctor once it has an author", async () => {
+  test("doctor passes on the store it has just written, author still empty", async () => {
     const root = await folder({});
     await run(root, "create", "books");
-    const store = JSON.parse(await read(root, "package.json"));
-    await Bun.write(join(root, "package.json"), JSON.stringify({ ...store, author: "me" }));
 
+    expect(JSON.parse(await read(root, "package.json")).author).toBe("");
     expect(await run(root, "doctor", ".")).toBe(0);
   });
 });

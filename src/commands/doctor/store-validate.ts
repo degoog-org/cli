@@ -18,8 +18,8 @@ export const validateTopLevel = (manifest: StoreManifest): CheckResult[] => {
     if (typeof v !== "string" || v.trim() === "") {
       results.push({
         label: `package.json has "${field}"`,
-        status: "fail",
-        detail: "missing or empty",
+        status: field === "author" ? "warn" : "fail",
+        detail: field === "author" ? "empty, fill it in before you publish" : "missing or empty",
       })
     } else {
       results.push({ label: `package.json has "${field}"`, status: "pass" })

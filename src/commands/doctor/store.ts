@@ -36,7 +36,7 @@ const tallyResults = (results: CheckResult[], summary: StoreRunSummary): void =>
   for (const r of results) {
     if (r.status === "pass") summary.passed++
     else if (r.status === "fix") summary.fixed++
-    else summary.failed++
+    else if (r.status === "fail") summary.failed++
   }
 }
 
