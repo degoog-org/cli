@@ -125,7 +125,9 @@ Pick parts from the menu, or pass `--include` with a comma-separated list.
 
 ## What gets generated
 
-Every extension gets:
+The plugin types that write `index.jsx` get that file, `locales/en.json` when there are words to translate, and outside a store an `author.json`.
+
+Engines, transports, autocomplete providers, favicon providers and middleware get:
 
 - `index.ts`, the entry file, pre-filled with the contract for the type you picked. Favicon providers get `index.js` instead, to match the official store.
 - `README.md`, which shows as docs on the extension's settings page. Fill it in.
@@ -135,7 +137,7 @@ With the `css` part, `style.css` has every CSS variable set to the degoog defaul
 
 The generated theme README also covers the script-free `/nojs` page. That page reuses your ordinary templates, and you override single files by dropping them in a `nojs/` folder under the same filename, not through `theme.json`.
 
-Bang, slot and tab templates type `context.authenticated`, which is `true` when the visitor is signed in to degoog settings. The routes template shows an open route that reads `{ authenticated }` from its second argument and a route gated with `auth: true`, which degoog refuses with a 401 before your handler runs. Use these to put private features behind the settings login, ideally behind a "Gate behind auth" setting so the instance owner decides. See [Gating behind the settings login](https://degoog-org.github.io/docs/developer.html#auth-gate).
+In a plugin, `ctx.authenticated` is `true` when the visitor is signed in to degoog settings, and a route with `auth: true` answers everybody else with a 401 before your handler runs. Use them to put private features behind the settings login, ideally behind a "Gate behind auth" setting so the instance owner decides. See [Only for people signed in](https://degoog-org.github.io/docs/developer-loading-more.html#signed-in).
 
 Plugin templates already include `isClientExposed`. Set it to `true` if your plugin makes the browser fetch external URLs directly, or `false` if everything goes through the server. Leave it unset and degoog settings shows a warning badge.
 
