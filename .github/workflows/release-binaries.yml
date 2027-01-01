@@ -2,7 +2,7 @@ name: Build and Release Binaries
 
 on:
   push:
-    tags: ["*"]
+    tags: ["*", "!beta"]
 
 jobs:
   build-binaries:

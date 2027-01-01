@@ -3,7 +3,7 @@ name: Build and Publish
 on:
   push:
     branches: ["main", "develop"]
-    tags: ["*"]
+    tags: ["*", "!beta"]
 
 jobs:
   build-amd64:
@@ -14,6 +14,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Stamp the beta version into package.json
+        if: github.ref == 'refs/heads/develop'
+        run: sh .github/stamp-beta.sh
 
       - name: degoog-cli is degoog-clive for his friends
         id: repo
@@ -59,6 +65,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Stamp the beta version into package.json
+        if: github.ref == 'refs/heads/develop'
+        run: sh .github/stamp-beta.sh
 
       - name: degoog-cli is degoog-clive for his friends
         id: repo

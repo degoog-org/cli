@@ -158,7 +158,7 @@ const main = async () => {
     }
 
     if (action === "update" && newVersion) {
-      p.outro(`run: ${t.brand(updateCmd())}`)
+      p.outro(`run: ${t.brand(updateCmd(newVersion))}`)
       process.exit(0)
     }
     if (action === "login") await loginCmd();

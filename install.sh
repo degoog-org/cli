@@ -13,6 +13,18 @@ RESET="\033[0m"
 ok()  { printf "${GREEN}ok${RESET}  %s\n" "$1"; }
 die() { printf "error: %s\n" "$1" >&2; exit 1; }
 
+LABEL="$CMD_NAME"
+for ARG in "$@"; do
+  case "$ARG" in
+    --beta)
+      LABEL="$CMD_NAME beta"
+      IMAGE="ghcr.io/degoog-org/cli:develop"
+      RELEASES="https://github.com/degoog-org/cli/releases/download/beta"
+      ;;
+    *) die "unknown option: $ARG" ;;
+  esac
+done
+
 check_path() {
   DIR="$(dirname "$1")"
   case ":$PATH:" in
@@ -53,7 +65,7 @@ exec 3</dev/tty 2>/dev/null || exec 3<&0
 
 # Build the menu dynamically based on what's available
 
-printf "\nHow do you want to install degoog-cli?\n\n"
+printf "\nHow do you want to install %s?\n\n" "$LABEL"
 
 OPTS=""
 N=0
@@ -103,7 +115,7 @@ docker run --rm -it \\
 EOF
 
   INSTALLED="$(install_to "$TMP")"
-  ok "installed degoog-cli (Docker) to $INSTALLED"
+  ok "installed $LABEL (Docker) to $INSTALLED"
   check_path "$INSTALLED"
   exit 0
 fi
@@ -141,5 +153,5 @@ else
 fi
 
 INSTALLED="$(install_to "$TMP")"
-ok "installed degoog-cli (binary) to $INSTALLED"
+ok "installed $LABEL (binary) to $INSTALLED"
 check_path "$INSTALLED"

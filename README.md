@@ -22,6 +22,16 @@ Once installed, run it from anywhere:
 degoog-cli
 ```
 
+### Beta
+
+Every push to `develop` publishes a beta. To try what's coming next:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/degoog-org/cli/develop/install.sh | sh -s -- --beta
+```
+
+It replaces your `degoog-cli`, as a native binary or as the `develop` Docker image. `degoog-cli --version` says which beta you have, such as `0.12.0-beta.87`. A beta tells you about newer betas, and about a stable release once that is newer. To go back, run the normal install command above.
+
 <details>
 <summary>Manual install for the nerds</summary>
 
@@ -170,11 +180,11 @@ FIX   version 1.4.1 is now 1.5.0
 
 The old plugin keeps working. A new `index.js` points at `deprecated/index.ts`, and `minDegoogVersion` stays as it was. degoog ignores both drafts, so take your time with them.
 
-`index.draft.jsx` has the name, description, triggers, settings and the constants they use. You do the rest.
+`index.draft.jsx` has the name, description, triggers, settings and the constants they use. A panel's `trigger` is left out when it reads something `configure` changes, because a trigger gets no `ctx`. You do the rest.
 
 1. Write `execute`, `executeSearch` or `intercept` with components. Put texts in `locales/` and read them with `t()`.
 2. Copy what you still need out of `deprecated/`, such as `configure`, `init`, `isConfigured` and routes. Don't import from that folder. If the draft uses a name from a file that moved, `migrate` tells you which.
-3. Cut `index.draft.css` down to what the components don't do.
+3. Cut `index.draft.css` down to what the components don't do. It only styles what your plugin draws, so rules for the rest of the page go in `page.css`.
 4. Rewrite `script.js` as `page.client.js` or a `*.client.jsx` component.
 5. Delete `supportsNojs: false` if your command or panel works without a script.
 6. Take `draft` out of both names. Do this last, because degoog 1.4.0 uses `index.jsx` as soon as it exists.
