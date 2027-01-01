@@ -75,7 +75,7 @@ Give it a name and it asks nothing:
 degoog-cli create books
 ```
 
-That writes a command plugin, `plugins/books/index.jsx` and `plugins/books/locales/en.json`, for degoog 1.4.0 or newer. In an empty folder it writes the store's `package.json` too. Copy `books/` into your degoog's `data/plugins`, restart degoog and search `!books world`.
+That writes a command plugin, `plugins/books/index.jsx` and `plugins/books/locales/en.json`, for degoog 1.4.0 or newer. In an empty folder it writes the store's `package.json` too. Copy `books/` into your degoog's `data/plugins`, restart degoog with `DEGOOG_WATCH=true` and search `!books world`. Your next edits need no restart.
 
 For anything else, pick **Create extension** from the menu, or pass `--type`:
 

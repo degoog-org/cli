@@ -212,7 +212,11 @@ export const createCmd = async () => {
 
   ui.note(
     toolkitPlugin
-      ? `put ${name}/ in your degoog's data/plugins folder\nrestart degoog ${TOOLKIT_MIN_DEGOOG_VERSION} or newer, then ${howToTry(extType, name)}`
+      ? [
+          `put ${name}/ in your degoog's data/plugins folder`,
+          `restart degoog ${TOOLKIT_MIN_DEGOOG_VERSION} or newer with DEGOOG_WATCH=true, then ${howToTry(extType, name)}`,
+          "your next edits need no restart",
+        ].join("\n")
       : `That's it, you now have a sexy template for your extension. Have fun making it your own!`,
     "done",
   )
