@@ -42,6 +42,18 @@ describe("doctor and index.jsx", () => {
     expect(summary.failed).toBe(1);
   });
 
+  test("a folder missing from package.json is no failure", async () => {
+    const manifest: StoreManifest = { name: "s", description: "d", author: "a" };
+    const root = await folder({
+      "package.json": JSON.stringify(manifest),
+      "transports/left-behind/index.js": NEW_ONLY,
+    });
+
+    const summary = await runStoreChecks(root, join(root, "package.json"), manifest, false);
+
+    expect(summary.failed).toBe(0);
+  });
+
   test("--fix keeps the entry and writes minDegoogVersion", async () => {
     const { root, manifest, path } = await store();
 

@@ -99,7 +99,6 @@ const handleOrphans = async (
 
   const resolution = await resolveOrphans(orphans, doFix)
   summary.fixed += resolution.added
-  summary.failed += resolution.skipped
 
   if (resolution.added === 0) return false
 

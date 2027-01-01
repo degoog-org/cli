@@ -79,7 +79,6 @@ const buildEntry = (orphan: Orphan, type?: PluginType): StoreEntry => {
 export type OrphanResolution = {
   byCategory: Map<ExtensionCategory, StoreEntry[]>
   added: number
-  skipped: number
 }
 
 const isPluginType = (v: string | undefined): v is PluginType =>
@@ -101,7 +100,6 @@ export const resolveOrphans = async (
   const result: OrphanResolution = {
     byCategory: new Map(),
     added: 0,
-    skipped: 0,
   }
   if (orphans.length === 0) return result
 
@@ -117,10 +115,7 @@ export const resolveOrphans = async (
       true,
     )
 
-  if (!register) {
-    result.skipped = orphans.length
-    return result
-  }
+  if (!register) return result
 
   for (const o of orphans) {
     let type: PluginType | undefined
@@ -128,7 +123,6 @@ export const resolveOrphans = async (
       type = await pickPluginType(o)
       if (!type) {
         console.log(`  ${t.warning("WARN")}  ${o.relPath} ${t.muted(`- skipped, pass --plugin-type <${PLUGIN_TYPES.join("|")}> to register it`)}`)
-        result.skipped++
         continue
       }
     }
