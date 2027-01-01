@@ -1,10 +1,10 @@
 import { relative } from "node:path"
 import { NEW_BROWSER_SCRIPT, NEW_ENTRY, hasNewEntry } from "../../utils/extension"
-import { checkDeprecatedEntry } from "../../deprecated/layout" // @deprecated old extension system
+import { checkDeprecatedEntry, hasOldVersion } from "../../deprecated/layout" // @deprecated old extension system
 import { importGraph, toPosix } from "../../utils/imports"
 import type { CheckResult } from "./types"
 
-const DOWNLOADABLE = /\.(js|mjs|cjs)$/
+const DOWNLOADABLE = /\.m?js$/
 
 const exposedServerFiles = async (dir: string): Promise<string[]> => {
   const { files } = await importGraph(dir, [NEW_ENTRY])
@@ -19,6 +19,7 @@ export const checkLayout = async (dir: string): Promise<CheckResult[]> => {
   const results: CheckResult[] = await checkDeprecatedEntry(dir) // @deprecated old extension system
 
   if (!(await hasNewEntry(dir))) return results
+  if (!(await hasOldVersion(dir))) return results // @deprecated old extension system
 
   for (const file of await exposedServerFiles(dir)) {
     results.push({

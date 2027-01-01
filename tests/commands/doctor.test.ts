@@ -74,6 +74,15 @@ describe("doctor and index.jsx", () => {
     ]);
   });
 
+  test("without an old version the server keeps its .js files to itself", async () => {
+    const dir = await folder({
+      "index.jsx": 'import "./lib/db.js";\nexport default {};\n',
+      "lib/db.js": "export const a = 1;\n",
+    });
+
+    expect(await checkLayout(dir)).toEqual([]);
+  });
+
   test("moving the old index.js in next to index.ts is fine", async () => {
     const dir = await folder({
       "index.jsx": NEW_ONLY,

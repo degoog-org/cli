@@ -401,7 +401,7 @@ export const runChecks = async (
     results.push({
       label: "extension type detected",
       status: "fail",
-      detail: "no theme.json, index.jsx or index.{ts,js} found, and parent folder doesn't match a known category",
+      detail: "the type comes from the parent folder, name it plugins, engines, transports, autocomplete or favicon",
     })
     return { results, failed: true }
   }
