@@ -1,6 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { ExtType } from "../../src/types";
 import { exists } from "../../src/utils/files";
+import { extTypeToCategory } from "../../src/utils/store";
 import { clearFolders, folder, read } from "../helpers/folders";
 import { DOWN, ENTER, inTerminal } from "../helpers/terminal";
 
@@ -22,6 +25,15 @@ const run = async (cwd: string, ...args: string[]): Promise<number> => {
   });
   return child.exited;
 };
+
+const pick = (downs: number) => [
+  { when: "Extension name", press: ["books", ENTER] },
+  { when: "What type of extension?", press: [...Array(5).fill(DOWN), ENTER] },
+  {
+    when: "Which plugin subtype?",
+    press: [...Array(downs).fill(DOWN), ENTER],
+  },
+];
 
 const SHAPES = [
   "plugin-bang",
@@ -135,15 +147,6 @@ describe("create writes the new plugin shape", () => {
 
 describe("create in a terminal", () => {
   const HOME_CARDS = "Does it put cards on the home page?";
-  const pick = (downs: number) => [
-    { when: "Extension name", press: ["books", ENTER] },
-    { when: "What type of extension?", press: [...Array(5).fill(DOWN), ENTER] },
-    {
-      when: "Which plugin subtype?",
-      press: [...Array(downs).fill(DOWN), ENTER],
-    },
-  ];
-
   for (const [type, downs] of [
     ["plugin-bang", 0],
     ["plugin-slot", 1],
@@ -190,5 +193,114 @@ describe("create in a terminal", () => {
     expect(await read(root, "plugins/books/index.jsx")).not.toContain(
       'position: "home"',
     );
+  });
+});
+
+const ALL_TYPES = Object.values(ExtType);
+
+const snapshot = async (root: string): Promise<Record<string, string>> => {
+  const files = await Array.fromAsync(
+    new Bun.Glob("**/*").scan({ cwd: root, dot: true }),
+  );
+  return Object.fromEntries(
+    await Promise.all(
+      files.sort().map(async (file) => [file, await read(root, file)] as const),
+    ),
+  );
+};
+
+describe("create leaves a folder alone that already has something in it", () => {
+  for (const type of ALL_TYPES) {
+    test(`${type} in a store`, async () => {
+      const category = extTypeToCategory(type);
+      const root = await folder({
+        "package.json": JSON.stringify({ name: "mine", [category]: [] }),
+        [`${category}/books/notes.txt`]: "mine",
+      });
+      const before = await snapshot(root);
+
+      expect(await run(root, "create", "books", "--type", type)).toBe(1);
+
+      expect(await snapshot(root)).toEqual(before);
+    });
+  }
+
+  for (const args of [[], ["--init-store"]]) {
+    test(`without a store ${args.join(" ")}`, async () => {
+      for (const type of [ExtType.PluginBang, ExtType.Engine]) {
+        const category = extTypeToCategory(type);
+        const root = await folder({
+          [`${category}/books/notes.txt`]: "mine",
+          "books/notes.txt": "mine",
+        });
+        const before = await snapshot(root);
+
+        expect(
+          await run(root, "create", "books", "--type", type, ...args),
+        ).toBe(1);
+
+        expect(await snapshot(root)).toEqual(before);
+      }
+    });
+  }
+
+  test("with --out, and with a file of that name", async () => {
+    const root = await folder({
+      "out/books/notes.txt": "mine",
+      "out/cards": "mine",
+    });
+    const before = await snapshot(root);
+
+    expect(await run(root, "create", "books", "--out", "out")).toBe(1);
+    expect(await run(root, "create", "cards", "--out", "out")).toBe(1);
+
+    expect(await snapshot(root)).toEqual(before);
+  });
+
+  test("the second time, and it says which folder", async () => {
+    const root = await folder({});
+    expect(await run(root, "create", "books")).toBe(0);
+    const before = await snapshot(root);
+
+    const { code, output } = await inTerminal(root, ["create", "books"], []);
+
+    expect(code).toBe(1);
+    expect(output.replace(/\s+/g, " ")).toContain(
+      "plugins/books already exists and isn't empty, so nothing was created",
+    );
+    expect(await snapshot(root)).toEqual(before);
+  });
+
+  test("from the menu too", async () => {
+    const root = await folder({ "plugins/books/notes.txt": "mine" });
+    const before = await snapshot(root);
+
+    const { code, output } = await inTerminal(root, ["create"], pick(2));
+
+    expect(code).toBe(1);
+    expect(output).toContain("already exists");
+    expect(await snapshot(root)).toEqual(before);
+  });
+
+  test("the main menu comes back", async () => {
+    const root = await folder({ "plugins/books/notes.txt": "mine" });
+    const before = await snapshot(root);
+
+    await inTerminal(
+      root,
+      [],
+      [{ when: "what do you want to do?", press: [ENTER] }, ...pick(2)],
+      "what do you want to do?",
+    );
+
+    expect(await snapshot(root)).toEqual(before);
+  });
+
+  test("an empty folder is fine", async () => {
+    const root = await folder({});
+    await mkdir(join(root, "plugins/books"), { recursive: true });
+
+    expect(await run(root, "create", "books")).toBe(0);
+    expect(await exists(join(root, "plugins/books/index.jsx"))).toBe(true);
   });
 });

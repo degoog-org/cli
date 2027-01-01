@@ -14,7 +14,7 @@ import { ExtType } from "./types";
 
 const SUBCOMMANDS: Record<string, () => Promise<void>> = {
   create: async () => {
-    await createCmd();
+    if ((await createCmd()) === false) process.exit(1);
   },
   login: async () => {
     await loginCmd();

@@ -22,7 +22,13 @@ import {
 } from "../generators/plugin";
 import { loadConfig } from "../config/store";
 import { argv, positionalsAfter } from "../utils/argv";
-import { authorJsonTpl, exists, writeOut } from "../utils/files";
+import {
+  authorJsonTpl,
+  exists,
+  isTaken,
+  resolveOut,
+  writeOut,
+} from "../utils/files";
 import {
   extTypeToCategory,
   findStoreRoot,
@@ -32,6 +38,7 @@ import {
 } from "../utils/store";
 import { t } from "../utils/theme";
 import { TOOLKIT_MIN_DEGOOG_VERSION } from "./doctor/types";
+import { logger } from "../utils/logger";
 import { ui } from "../utils/ui";
 import { isHeadless, fail } from "../utils/headless";
 
@@ -53,10 +60,18 @@ const GENERATORS: Record<ExtType, (ctx: GeneratorCtx) => Promise<string>> = {
   [ExtType.PluginRoutes]: generatePlugin(ExtType.PluginRoutes),
 };
 
+const stopsHere = async (outDir: string, name: string): Promise<boolean> => {
+  const dir = resolveOut(outDir, name);
+  if (!(await isTaken(dir))) return false;
+  logger.error(`${dir} already exists and isn't empty, so nothing was created`);
+  return true;
+};
+
 const resolveOutDir = async (
   extType: ExtType,
+  name: string,
   config: Awaited<ReturnType<typeof loadConfig>>,
-): Promise<string | null> => {
+): Promise<string | null | false> => {
   if (argv.out) return argv.out;
 
   const category = extTypeToCategory(extType);
@@ -76,6 +91,7 @@ const resolveOutDir = async (
   if (p.isCancel(setup)) return null;
 
   if (setup) {
+    if (await stopsHere(category, name)) return false;
     await scaffoldStore(process.cwd(), config);
     store = await findStoreRoot(process.cwd());
     if (store) {
@@ -93,12 +109,14 @@ const resolveOutDir = async (
 };
 
 const pluginOutDir = async (
+  name: string,
   config: Awaited<ReturnType<typeof loadConfig>>,
-): Promise<string> => {
+): Promise<string | false> => {
   if (argv.out) return argv.out;
   const cwd = process.cwd();
   const store = await findStoreRoot(cwd);
   if (store) return join(store.dir, "plugins");
+  if (await stopsHere("plugins", name)) return false;
   if (argv.initStore) await scaffoldStore(cwd, config);
   else if (!(await exists(join(cwd, "package.json"))))
     await startStore(cwd, config);
@@ -208,9 +226,10 @@ export const createCmd = async () => {
   const config = await loadConfig();
   const toolkitPlugin = isToolkitPlugin(extType);
   const outDir = toolkitPlugin
-    ? await pluginOutDir(config)
-    : await resolveOutDir(extType, config);
-  if (!outDir) return;
+    ? await pluginOutDir(name, config)
+    : await resolveOutDir(extType, name, config);
+  if (outDir === null) return;
+  if (!outDir || (await stopsHere(outDir, name))) return false;
 
   if (toolkitPlugin && argv.homeCards && !homeCards) {
     ui.warn(
