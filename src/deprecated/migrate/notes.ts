@@ -9,6 +9,8 @@ const OLD_SCRIPT_OR_STYLE = /\.(js|mjs|cjs|css)$/
 const ALREADY_NOTED = "is deprecated, please don't maintain it"
 const MUST_STAY_FIRST = /^\uFEFF?(?:#!.*\r?\n|@charset\s+"[^"]*";[ \t]*\r?\n?)?/
 
+export const REMOVAL_PLAN = "We plan on removing the old extension system in March 2027"
+
 const STORE_AUTHOR_LINES = [
   "@fccview here - this file is deprecated, please don't maintain it.",
   "Sorry for the mess, but I really wanted to make the extension system neater",
@@ -19,7 +21,7 @@ const STORE_AUTHOR_LINES = [
 
 const EVERYONE_LINES = [
   "This file is deprecated, please don't maintain it.",
-  "It's only here for old degoog versions and old themes.",
+  "It's only here for old degoog versions and old themes, and not for long!",
 ]
 
 export const deprecationNote = (file: string, official: boolean): string => {
@@ -28,7 +30,7 @@ export const deprecationNote = (file: string, official: boolean): string => {
     ...(official ? STORE_AUTHOR_LINES : EVERYONE_LINES),
     `The one you want is ${target}`,
     "",
-    "Next step: in a few releases, move this file into deprecated/",
+    `${REMOVAL_PLAN}, this file ${official ? "goes with it" : "can go then"}.`,
   ]
   return ["/**", ...lines.map((line) => (line ? ` * ${line}` : " *")), " */", ""].join("\n")
 }

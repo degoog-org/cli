@@ -13,6 +13,7 @@ import { detectExtKind, isExtensionDir } from "../../commands/doctor/detect"
 import { runChecks } from "../../commands/doctor/checks"
 import { printResults } from "../../commands/doctor/report"
 import { migratePlugin } from "./migrate"
+import { REMOVAL_PLAN } from "./notes"
 
 const findTarget = async (cwd: string, arg: string): Promise<string> => {
   const direct = resolve(cwd, arg)
@@ -67,7 +68,7 @@ export const migrateCmd = async (): Promise<void> => {
   if (count.move > 0) {
     ui.info(t.muted("next: finish index.draft.jsx and index.draft.css in each moved plugin, then take draft out of the names"))
   }
-  ui.info(t.muted("next step: in a few releases, move the old files into deprecated/"))
+  ui.info(t.muted(`${REMOVAL_PLAN}.`))
   const summary = [
     `${count.move} moved`,
     count.done > 0 ? `${count.done} had nothing to move` : "",

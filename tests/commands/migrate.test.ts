@@ -29,7 +29,7 @@ describe("migrate moves a plugin", () => {
     for (const file of ["index.js", "script.js"]) {
       expect(await read(dir, file)).toContain(PLAIN);
       expect(await read(dir, file)).toContain("The one you want is index.jsx");
-      expect(await read(dir, file)).toContain("Next step: in a few releases, move this file into deprecated/");
+      expect(await read(dir, file)).toContain("We plan on removing the old extension system in March 2027, this file can go then.");
     }
     expect(await read(dir, "style.css")).toContain("The one you want is index.css");
     expect(await read(dir, "template.html")).toBe("<p></p>\n");
@@ -88,6 +88,7 @@ describe("migrate moves a plugin", () => {
     await migratePlugin(join(root, "plugins/a"));
 
     expect(await read(root, "plugins/a/index.js")).toContain(OWN);
+    expect(await read(root, "plugins/a/index.js")).toContain("in March 2027, this file goes with it.");
   });
 
   test("a second run changes nothing", async () => {
