@@ -65,7 +65,7 @@ export const migrateCmd = async (): Promise<void> => {
 
   console.log("")
   if (count.move > 0) {
-    ui.info(t.muted("next: write index.jsx and index.css in each moved plugin"))
+    ui.info(t.muted("next: finish index.draft.jsx and index.draft.css in each moved plugin, then take draft out of the names"))
   }
   ui.info(t.muted("next step: in a few releases, move the old files into deprecated/"))
   const summary = [

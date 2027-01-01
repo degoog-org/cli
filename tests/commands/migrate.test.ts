@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { migratePlugin } from "../../src/deprecated/migrate/migrate";
 import { exists } from "../../src/utils/files";
@@ -143,4 +144,134 @@ describe("migrate leaves a plugin alone", () => {
       expect(await read(dir, "index.js")).toBe(files["index.js"]!);
     });
   }
+});
+
+describe("migrate starts the new files", () => {
+  const STORE = JSON.stringify(
+    {
+      name: "my-store",
+      description: "d",
+      author: "me",
+      plugins: [
+        { path: "plugins/stats", name: "Stats", version: "1.1.3", type: "command", minDegoogVersion: "1.3.0" },
+        { path: "plugins/other", name: "Other", version: "2.0.0", type: "command" },
+      ],
+    },
+    null,
+    2,
+  );
+
+  const OLD = [
+    'import { join } from "path";',
+    'import { dot } from "./dot.js";',
+    "const WINDOWS = ['1h', '6h']",
+    "const DATA = join(process.cwd(), dot)",
+    "const fallback = () => {",
+    "  return /[{(]/.test(DATA)",
+    "}",
+    "export const plugin = {",
+    '  id: "stats",',
+    '  name: "Stats",',
+    '  settingsSchema: [{ key: "language", label: "Language", type: "text" }],',
+    "}",
+    "export const command = {",
+    '  name: "Stats",',
+    '  trigger: "stats",',
+    '  aliases: ["st"],',
+    "  settingsSchema: [",
+    '    { key: "window", label: "Window", type: "select", options: WINDOWS },',
+    "  ],",
+    "  configure(settings) {},",
+    "  execute: async (args) => ({ html: fallback() }),",
+    "}",
+    "export const slot = {",
+    '  position: "above-results",',
+    "  trigger(query) {",
+    "    return query === DATA",
+    "  },",
+    "  async execute() {},",
+    "}",
+    "",
+  ].join("\n");
+
+  const moved = async () => {
+    const root = await folder({
+      "package.json": `${STORE}\n`,
+      "plugins/stats/index.js": OLD,
+      "plugins/stats/dot.js": 'export const dot = ".";\n',
+      "plugins/stats/style.css": ".stats {}\n",
+    });
+    const dir = join(root, "plugins/stats");
+    const migration = await migratePlugin(dir);
+    return { root, dir, migration };
+  };
+
+  test("the draft carries what copies over unchanged and nothing that runs", async () => {
+    const { dir } = await moved();
+    const draft = await read(dir, "index.draft.jsx");
+
+    expect(draft).toStartWith('import { extension } from "degoog";\nimport { join } from "path";\n');
+    expect(draft).toContain("const WINDOWS = ['1h', '6h']");
+    expect(draft).toContain("const DATA = join(process.cwd(), dot)");
+    expect(draft).toContain('  id: "stats",\n  name: "Stats",');
+    expect(draft).toContain('    { key: "language", label: "Language", type: "text" },');
+    expect(draft).toContain('    { key: "window", label: "Window", type: "select", options: WINDOWS },');
+    expect(draft).toContain('    aliases: ["st"],');
+    expect(draft).toContain("    trigger(query) {\n      return query === DATA\n    },");
+    expect(draft).toContain("    execute: (query, ctx) => {},");
+    expect(draft).not.toContain("configure");
+    expect(draft).not.toContain("fallback");
+    expect(() => new Bun.Transpiler({ loader: "jsx" }).transformSync(draft)).not.toThrow();
+    expect(await exists(join(dir, "index.jsx"))).toBe(false);
+  });
+
+  test("it names what the draft still needs from the moved files", async () => {
+    const { migration } = await moved();
+
+    expect(migration.results.find((result) => result.status === "warn")?.detail).toStartWith("dot, ");
+  });
+
+  test("the styles copy over without the deprecation comment", async () => {
+    const { dir } = await moved();
+
+    expect(await read(dir, "index.draft.css")).toBe(".stats {}\n");
+    expect(await exists(join(dir, "index.css"))).toBe(false);
+  });
+
+  test("the version of that plugin goes up and nothing else in package.json changes", async () => {
+    const { root } = await moved();
+
+    expect(await read(root, "package.json")).toBe(`${STORE.replace('"1.1.3"', '"1.2.0"')}\n`);
+  });
+
+  test("a second run keeps the author's draft and the version", async () => {
+    const { root, dir } = await moved();
+    await writeFile(join(dir, "index.draft.jsx"), "mine\n");
+    const { status } = await migratePlugin(dir);
+
+    expect(status).toBe("done");
+    expect(await read(dir, "index.draft.jsx")).toBe("mine\n");
+    expect(await read(root, "package.json")).toContain('"1.2.0"');
+    expect(await read(dir, "index.draft.css")).toBe(".stats {}\n");
+  });
+
+  test("a plugin that already has index.jsx gets no draft of it", async () => {
+    const dir = await folder({
+      "index.js": 'export default { name: "x", trigger: "x", execute() {} };\n',
+      "index.jsx": "mine\n",
+    });
+
+    await migratePlugin(dir);
+
+    expect(await exists(join(dir, "index.draft.jsx"))).toBe(false);
+  });
+
+  test("settings it cannot read are left to the author", async () => {
+    const dir = await folder({ "index.js": "export default makePlugin();\nfunction makePlugin() {}\n" });
+
+    const { results } = await migratePlugin(dir);
+
+    expect(await exists(join(dir, "index.draft.jsx"))).toBe(false);
+    expect(results.some((result) => result.label === "no index.draft.jsx")).toBe(true);
+  });
 });
