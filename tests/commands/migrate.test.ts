@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { draftEntry } from "../../src/deprecated/migrate/draft";
 import { migratePlugin } from "../../src/deprecated/migrate/migrate";
 import { exists } from "../../src/utils/files";
 import { clearFolders, folder, read } from "../helpers/folders";
@@ -355,6 +356,182 @@ describe("migrate starts the new files", () => {
     expect(
       results.some((result) => result.label === "no index.draft.jsx"),
     ).toBe(true);
+  });
+});
+
+const panel = (before: string[], members: string[]): string =>
+  [
+    ...before,
+    "export const slot = {",
+    '  name: "Panel",',
+    ...members.map((member) => `  ${member},`),
+    "  execute() {},",
+    "};",
+    "",
+  ].join("\n");
+
+describe("migrate and a trigger that needs configure", () => {
+  const needs: [string, string, string[]][] = [
+    [
+      "a client that configure feeds",
+      panel(
+        ["const client = createClient();"],
+        [
+          "configure(settings) { client.useCredentials(settings); }",
+          "trigger(query) { return client.isReady() && query.length > 1; }",
+        ],
+      ),
+      ["client"],
+    ],
+    [
+      "a variable that configure sets",
+      panel(
+        ['let apiKey = "";'],
+        [
+          'configure: (settings) => { apiKey = settings.apiKey || ""; }',
+          "trigger: (query) => Boolean(apiKey && query)",
+        ],
+      ),
+      ["apiKey"],
+    ],
+    [
+      "functions on both sides",
+      panel(
+        [
+          "const state = { key: null };",
+          "function apply(settings) { state.key = settings.key; }",
+          "const isReady = () => state.key !== null;",
+        ],
+        ["configure: apply", "trigger: () => isReady()"],
+      ),
+      ["state"],
+    ],
+    [
+      "this",
+      panel(
+        [],
+        [
+          "configure(settings) { this.key = settings.key; }",
+          "isReady() { return Boolean(this.key); }",
+          "trigger() { return this.isReady(); }",
+        ],
+      ),
+      ["this.key"],
+    ],
+    [
+      "an imported object",
+      panel(
+        ['import { client } from "./client.js";'],
+        [
+          "configure(settings) { client.use(settings.key); }",
+          "trigger: () => client.ready",
+        ],
+      ),
+      ["client"],
+    ],
+  ];
+
+  test.each(needs)("leaves it out: %s", (_, source, reads) => {
+    const draft = draftEntry(source)!;
+
+    expect(draft.trigger).toEqual(reads);
+    expect(draft.code).not.toContain("trigger");
+  });
+
+  test("keeps a pure function that shares a file with what configure calls", () => {
+    const draft = draftEntry(
+      panel(
+        ['import { isQuestion, forget } from "./llm.js";'],
+        [
+          "configure(settings) { forget(settings.url); }",
+          "trigger: (query) => isQuestion(query)",
+        ],
+      ),
+    )!;
+
+    expect(draft.trigger).toEqual([]);
+  });
+
+  test("keeps one that only reads the query and constants", () => {
+    const draft = draftEntry(
+      panel(
+        ["const MIN = 2;", 'const MODES = ["a"];', 'let mode = "a";'],
+        [
+          'configure(settings) { const MIN = 1; mode = MODES.includes(settings.mode) ? settings.mode : "a"; if (mode === "a") return; }',
+          "trigger(query) { return query.length >= MIN && MODES.length > 0; }",
+        ],
+      ),
+    )!;
+
+    expect(draft.trigger).toEqual([]);
+    expect(draft.code).toContain("trigger(query)");
+  });
+
+  test("says why", async () => {
+    const dir = await folder({
+      "index.js": panel(
+        ['let key = "";'],
+        ["configure(s) { key = s.key; }", "trigger: () => !!key"],
+      ),
+    });
+
+    const { results } = await migratePlugin(dir);
+    const said = results.find(
+      (each) => each.label === "trigger is not in index.draft.jsx",
+    );
+
+    expect(said?.status).toBe("warn");
+    expect(said?.detail).toContain("reads key, which configure changes");
+  });
+});
+
+describe("migrate and CSS for the rest of the page", () => {
+  const advice = async (files: Record<string, string>) => {
+    const dir = await folder({
+      "index.js":
+        'export const slot = { name: "P", trigger: () => true, execute: () => ({ html: `<div class="card card--${1}"><a>x</a></div>` }) };\n',
+      ...files,
+    });
+    const { results } = await migratePlugin(dir);
+    return results.find(
+      (each) => each.label === "some of the CSS probably belongs in page.css",
+    )?.detail;
+  };
+
+  test("names the rules that reach outside the plugin", async () => {
+    const detail = await advice({
+      "style.css": [
+        ":root { --x: 1px; }",
+        "@media (min-width: 1px) { body.has-results::before, .settings-page { top: 0; } }",
+        '.card { background: url("data:image/svg+xml;utf8,<svg>{body}</svg>"); }',
+        "@keyframes fall { from { top: 0; } to { top: 1px; } }",
+        "body .card a:hover { color: red; }",
+        "",
+      ].join("\n"),
+    });
+
+    expect(detail).toStartWith(
+      "nothing in the plugin seems to draw :root, body.has-results::before, .settings-page. index.css",
+    );
+  });
+
+  test("says so when a script adds elements to the page", async () => {
+    const detail = await advice({
+      "style.css": ".petal { top: 0; }\n",
+      "script.js":
+        'const petal = document.createElement("div");\npetal.className = "petal";\ndocument.body.appendChild(petal);\n',
+    });
+
+    expect(detail).toStartWith("script.js adds elements to the page.");
+  });
+
+  test("says nothing about CSS for what the plugin draws", async () => {
+    const detail = await advice({
+      "style.css":
+        ".card { top: 0; }\n.card--wide > a, .card .card__title, a:hover { top: 0; }\n.card :not(.x) * { top: 0; }\n",
+    });
+
+    expect(detail).toBeUndefined();
   });
 });
 

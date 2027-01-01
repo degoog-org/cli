@@ -1,10 +1,11 @@
 /** @deprecated old extension system */
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { NEW_ENTRY, isFile } from "../../utils/extension";
 import { findStoreRoot } from "../../utils/store";
 import { DEPRECATED_ENTRY } from "../paths";
+import { addsToPage, outsideSelectors } from "./page-styles";
 import { readOldSource, type Kind, type Property } from "./read-old";
 
 export const DRAFT_ENTRY = "index.draft.jsx";
@@ -51,10 +52,15 @@ const reindent = (text: string, source: string, indent: number): string => {
   return `${pad}${moved.join("\n")}`;
 };
 
-export type Draft = { code: string; missing: string[]; routes: boolean };
+export type Draft = {
+  code: string;
+  missing: string[];
+  routes: boolean;
+  trigger: string[];
+};
 
 export const draftEntry = (source: string): Draft | null => {
-  const { parts, hasRoutes, neededBy } = readOldSource(source);
+  const { parts, hasRoutes, neededBy, triggerReads } = readOldSource(source);
   const present = PARTS.filter((kind) => parts[kind]);
   if (present.length === 0) return null;
 
@@ -76,6 +82,7 @@ export const draftEntry = (source: string): Draft | null => {
     .map((properties) => find(properties, "settingsSchema"))
     .filter((property) => !!property);
   const copied: Property[] = [...top, ...schemas];
+  const fromConfigure = triggerReads();
 
   const lines = top.map((property) => line(property, 2));
   if (schemas.length === 1) lines.push(line(schemas[0]!, 2));
@@ -102,8 +109,9 @@ export const draftEntry = (source: string): Draft | null => {
     const kept = properties.filter(
       (property) =>
         !NOT_COPIED.has(property.key) &&
-        (!property.isFunction ||
-          (kind === "slot" && property.key === "trigger")),
+        (kind === "slot" && property.key === "trigger"
+          ? fromConfigure.length === 0
+          : !property.isFunction),
     );
     copied.push(...own, ...kept);
 
@@ -135,7 +143,12 @@ export const draftEntry = (source: string): Draft | null => {
     "});",
     "",
   ].join("\n");
-  return { code, missing: needed.missing, routes: hasRoutes };
+  return {
+    code,
+    missing: needed.missing,
+    routes: hasRoutes,
+    trigger: fromConfigure,
+  };
 };
 
 const readIfThere = async (path: string): Promise<string | null> =>
@@ -146,27 +159,63 @@ export type Drafts = {
   unread: boolean;
   missing: string[];
   routes: boolean;
+  trigger: string[];
+  outside: string[];
+  adds: string[];
+};
+
+const SOURCE_FILE = /\.(js|mjs|cjs|ts|html|json)$/;
+
+const pageStyles = async (
+  dir: string,
+  styles: string,
+): Promise<{ outside: string[]; adds: string[] }> => {
+  const files = (
+    await readdir(dir, { withFileTypes: true, recursive: true })
+  ).filter((file) => file.isFile() && SOURCE_FILE.test(file.name));
+  const sources = await Promise.all(
+    files.map(async (file) => ({
+      name: file.name,
+      text: await readFile(join(file.parentPath, file.name), "utf-8"),
+    })),
+  );
+  return {
+    outside: outsideSelectors(
+      styles,
+      sources.map(({ text }) => text).join("\n"),
+    ),
+    adds: [
+      ...new Set(
+        sources.filter(({ text }) => addsToPage(text)).map(({ name }) => name),
+      ),
+    ].sort(),
+  };
 };
 
 export const writeDrafts = async (dir: string): Promise<Drafts> => {
   const written: string[] = [];
   const source = await readIfThere(join(dir, DEPRECATED_ENTRY));
-  if (source === null)
-    return { written, unread: false, missing: [], routes: false };
+  const drafts: Drafts = {
+    written,
+    unread: false,
+    missing: [],
+    routes: false,
+    trigger: [],
+    outside: [],
+    adds: [],
+  };
+  if (source === null) return drafts;
 
-  let unread = false;
-  let missing: string[] = [];
-  let routes = false;
   if (
     !(await isFile(join(dir, NEW_ENTRY))) &&
     !(await isFile(join(dir, DRAFT_ENTRY)))
   ) {
     const draft = draftEntry(source);
-    unread = draft === null;
+    drafts.unread = draft === null;
     if (draft !== null) {
-      missing = draft.missing;
-      routes = draft.routes;
-      await writeFile(join(dir, DRAFT_ENTRY), draft.code, "utf-8");
+      const { code, ...notes } = draft;
+      Object.assign(drafts, notes);
+      await writeFile(join(dir, DRAFT_ENTRY), code, "utf-8");
       written.push(DRAFT_ENTRY);
     }
   }
@@ -177,15 +226,13 @@ export const writeDrafts = async (dir: string): Promise<Drafts> => {
     !(await isFile(join(dir, NEW_STYLE_FILE))) &&
     !(await isFile(join(dir, DRAFT_STYLES)))
   ) {
-    await writeFile(
-      join(dir, DRAFT_STYLES),
-      styles.replace(OLD_NOTE, ""),
-      "utf-8",
-    );
+    const copied = styles.replace(OLD_NOTE, "");
+    await writeFile(join(dir, DRAFT_STYLES), copied, "utf-8");
     written.push(DRAFT_STYLES);
+    Object.assign(drafts, await pageStyles(dir, copied));
   }
 
-  return { written, unread, missing, routes };
+  return drafts;
 };
 
 export const bumpVersion = async (

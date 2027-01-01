@@ -1,5 +1,6 @@
 /** @deprecated old extension system */
 
+import { readsFromConfigure } from "./configured";
 import { closing, isOpener, tokenize, type Token } from "./tokens";
 
 export type Kind = "command" | "slot" | "tab" | "interceptor" | "plugin";
@@ -18,6 +19,7 @@ export type OldSource = {
   parts: Partial<Record<Kind, Property[]>>;
   hasRoutes: boolean;
   neededBy: (texts: string[]) => Needed;
+  triggerReads: () => string[];
 };
 
 type Declaration = { name: string; from: number; to: number };
@@ -266,5 +268,26 @@ export const readOldSource = (source: string): OldSource => {
       ),
     );
 
-  return { parts, hasRoutes, neededBy };
+  const textOf = (name: string): string | null => {
+    const found = declarations.find((each) => each.name === name);
+    return found ? textBetween(found.from, found.to) : null;
+  };
+
+  const triggerReads = (): string[] => {
+    const trigger = parts.slot?.find((property) => property.key === "trigger");
+    if (!trigger) return [];
+    const configures = Object.values(parts).flatMap((properties) =>
+      properties
+        .filter((property) => property.key === "configure")
+        .map((property) => property.text),
+    );
+    return readsFromConfigure(trigger.text, configures, {
+      textOf,
+      isImported: (name) => imports.get(name)?.isLocal === true,
+      memberOf: (name) =>
+        parts.slot?.find((property) => property.key === name)?.text ?? null,
+    });
+  };
+
+  return { parts, hasRoutes, neededBy, triggerReads };
 };

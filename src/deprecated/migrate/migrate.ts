@@ -20,8 +20,26 @@ const listed = (files: string[]): string =>
     ? files.join(", ")
     : `${files.slice(0, LISTED).join(", ")} and ${files.length - LISTED} more`;
 
+const pageStyleNotes = (outside: string[], adds: string[]): CheckResult[] => {
+  const why = [
+    outside.length > 0
+      ? `nothing in the plugin seems to draw ${listed(outside)}`
+      : "",
+    adds.length > 0 ? `${listed(adds)} adds elements to the page` : "",
+  ].filter(Boolean);
+  if (why.length === 0) return [];
+  return [
+    {
+      label: "some of the CSS probably belongs in page.css",
+      status: "warn",
+      detail: `${why.join(". ")}. index.css only reaches what the plugin draws`,
+    },
+  ];
+};
+
 const drafted = async (dir: string): Promise<CheckResult[]> => {
-  const { written, unread, missing, routes } = await writeDrafts(dir);
+  const { written, unread, missing, routes, trigger, outside, adds } =
+    await writeDrafts(dir);
   const results: CheckResult[] = [];
   if (written.length > 0) {
     results.push({
@@ -37,6 +55,14 @@ const drafted = async (dir: string): Promise<CheckResult[]> => {
       detail: `copy them over from ${DEPRECATED_ENTRY}`,
     });
   }
+  if (trigger.length > 0) {
+    results.push({
+      label: `trigger is not in ${DRAFT_ENTRY}`,
+      status: "warn",
+      detail: `the old one reads ${listed(trigger)}, which configure changes, and a trigger gets no ctx. Write one that only reads the query, and check the settings in execute, which can return null`,
+    });
+  }
+  results.push(...pageStyleNotes(outside, adds));
   if (missing.length > 0) {
     results.push({
       label: `${DRAFT_ENTRY} still needs`,
