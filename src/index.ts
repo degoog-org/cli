@@ -16,8 +16,8 @@ const SUBCOMMANDS: Record<string, () => Promise<void>> = {
   create: async () => { await createCmd() },
   login:  async () => { await loginCmd() },
   search: async () => { await searchCmd() },
-  doctor: async () => { await doctorCmd() },
-  migrate: async () => { await migrateCmd() }, // @deprecated old extension system
+  doctor: async () => { if (!(await doctorCmd())) process.exit(1) },
+  migrate: async () => { if (!(await migrateCmd())) process.exit(1) }, // @deprecated old extension system
 }
 
 const usage = () => `degoog-cli v${VERSION}

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { migratePlugin } from "../../src/deprecated/migrate/migrate";
 import { exists } from "../../src/utils/files";
 import { clearFolders, folder, read } from "../helpers/folders";
+import { DOWN, ENTER, inTerminal } from "../helpers/terminal";
 
 const PLAIN = "This file is deprecated, please don't maintain it.";
 const OWN = "@fccview here - this file is deprecated";
@@ -288,5 +289,37 @@ describe("migrate starts the new files", () => {
 
     expect(await exists(join(dir, "index.draft.jsx"))).toBe(false);
     expect(results.some((result) => result.label === "no index.draft.jsx")).toBe(true);
+  });
+});
+
+describe("migrate on a folder that isn't there", () => {
+  const ERROR = "not a plugin or a store";
+  const MENU = "what do you want to do?";
+
+  test("exits with 1 inline", async () => {
+    const root = await folder({});
+
+    const { code, output } = await inTerminal(root, ["migrate", "nothere"], []);
+
+    expect(code).toBe(1);
+    expect(output).toContain(ERROR);
+  });
+
+  test("goes back to the menu", async () => {
+    const root = await folder({});
+
+    const { code, output } = await inTerminal(
+      root,
+      [],
+      [
+        { when: MENU, press: [...Array(4).fill(DOWN), ENTER] },
+        { when: "plugin folder, plugin name or store root", press: ["nothere", ENTER] },
+        { when: ERROR, press: [] },
+      ],
+      MENU,
+    );
+
+    expect(code).toBeNull();
+    expect(output).toContain(ERROR);
   });
 });

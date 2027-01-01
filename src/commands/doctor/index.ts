@@ -29,7 +29,7 @@ const summaryLine = (s: StoreRunSummary): string =>
     .filter(Boolean)
     .join("  ")
 
-export const doctorCmd = async (): Promise<void> => {
+export const doctorCmd = async (): Promise<boolean> => {
   const { pathArg, doFix: fixFlag } = parseArgs()
 
   ui.intro(t.brand("degoog doctor"))
@@ -46,7 +46,7 @@ export const doctorCmd = async (): Promise<void> => {
 
   if (!(await exists(targetDir))) {
     logger.error(`directory not found: ${targetDir}`)
-    process.exit(1)
+    return false
   }
 
   const target = await detectTarget(targetDir)
@@ -56,7 +56,7 @@ export const doctorCmd = async (): Promise<void> => {
         "  - an extension has theme.json, index.jsx or index.{ts,js}\n" +
         "  - a store has a package.json with plugins/themes/engines/transports/autocomplete/favicon arrays",
     )
-    process.exit(1)
+    return false
   }
 
   if (target.kind === "store") {
@@ -70,10 +70,10 @@ export const doctorCmd = async (): Promise<void> => {
     console.log("")
     if (summary.failed > 0) {
       ui.outro(t.danger(`store has issues - ${summaryLine(summary)}`))
-      process.exit(1)
+      return false
     }
     ui.outro(t.success(`store looks good - ${summaryLine(summary)}`))
-    return
+    return true
   }
 
   ui.info(t.muted(`checking extension at ${targetDir}`))
@@ -83,11 +83,12 @@ export const doctorCmd = async (): Promise<void> => {
 
   if (failed && !applyFix) {
     ui.outro(t.danger("issues found - re-run and choose to apply fixes, or pass --fix"))
-    process.exit(1)
+    return false
   }
   if (failed) {
     ui.outro(t.warning("some issues could not be auto-fixed (see WARN above)"))
-    process.exit(1)
+    return false
   }
   ui.outro(t.success("all checks passed"))
+  return true
 }

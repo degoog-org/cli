@@ -146,6 +146,7 @@ export const createCmd = async () => {
   }
 
   let extType: ExtType
+  let fromMenu = false
 
   if (argv.type && VALID_TYPES.includes(argv.type)) {
     extType = argv.type as ExtType
@@ -157,6 +158,7 @@ export const createCmd = async () => {
     const picked = await promptExtType()
     if (!picked) return
     extType = picked
+    fromMenu = true
   }
 
   let challenges = false
@@ -180,6 +182,17 @@ export const createCmd = async () => {
     handlesChallenges = picked
   }
 
+  let homeCards = argv.homeCards === true && canHaveHomeCard(extType)
+
+  if (fromMenu && canHaveHomeCard(extType)) {
+    const picked = await askConfirm(
+      argv.homeCards,
+      "Does it put cards on the home page?",
+    )
+    if (picked === null) return
+    homeCards = picked
+  }
+
   const themeParts = extType === ExtType.Theme ? parseThemeParts() : undefined
 
   const config = await loadConfig()
@@ -187,7 +200,6 @@ export const createCmd = async () => {
   const outDir = toolkitPlugin ? await pluginOutDir(config) : await resolveOutDir(extType, config)
   if (!outDir) return
 
-  const homeCards = argv.homeCards === true && canHaveHomeCard(extType)
   if (toolkitPlugin && argv.homeCards && !homeCards) {
     ui.warn(`home cards go with ${ExtType.PluginBang} or ${ExtType.PluginSlot}, made without them`)
   }

@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { exists } from "../../src/utils/files";
 import { clearFolders, folder, read } from "../helpers/folders";
+import { DOWN, ENTER, inTerminal } from "../helpers/terminal";
 
 const CLI = join(import.meta.dir, "../../src/index.ts");
 
@@ -95,5 +96,46 @@ describe("create writes the new plugin shape", () => {
 
     expect(JSON.parse(await read(root, "package.json")).author).toBe("");
     expect(await run(root, "doctor", ".")).toBe(0);
+  });
+});
+
+describe("create in a terminal", () => {
+  const HOME_CARDS = "Does it put cards on the home page?";
+  const pick = (downs: number) => [
+    { when: "Extension name", press: ["books", ENTER] },
+    { when: "What type of extension?", press: [...Array(5).fill(DOWN), ENTER] },
+    { when: "Which plugin subtype?", press: [...Array(downs).fill(DOWN), ENTER] },
+  ];
+
+  for (const [type, downs] of [["plugin-bang", 0], ["plugin-slot", 1]] as const) {
+    for (const [answer, press] of [["yes", "y"], ["no", "n"]] as const) {
+      test(`${type} asks about home cards, ${answer}`, async () => {
+        const root = await folder({});
+
+        const { code } = await inTerminal(root, ["create"], [...pick(downs), { when: HOME_CARDS, press: [press] }]);
+
+        expect(code).toBe(0);
+        expect((await read(root, "plugins/books/index.jsx")).includes('position: "home"')).toBe(answer === "yes");
+      });
+    }
+  }
+
+  test("a tab isn't asked about home cards", async () => {
+    const root = await folder({});
+
+    const { code, output } = await inTerminal(root, ["create"], pick(2));
+
+    expect(code).toBe(0);
+    expect(output).not.toContain(HOME_CARDS);
+  });
+
+  test("with a name it asks nothing", async () => {
+    const root = await folder({});
+
+    const { code, output } = await inTerminal(root, ["create", "books"], []);
+
+    expect(code).toBe(0);
+    expect(output).not.toContain("?");
+    expect(await read(root, "plugins/books/index.jsx")).not.toContain('position: "home"');
   });
 });

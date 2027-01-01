@@ -38,7 +38,7 @@ const pluginDirs = async (target: string): Promise<string[] | null> => {
   return kind === "plugin" || kind === "unknown" ? [target] : null
 }
 
-export const migrateCmd = async (): Promise<void> => {
+export const migrateCmd = async (): Promise<boolean> => {
   ui.intro(t.brand("degoog migrate"))
 
   const cwd = process.cwd()
@@ -50,7 +50,7 @@ export const migrateCmd = async (): Promise<void> => {
   const dirs = await pluginDirs(target)
   if (!dirs) {
     logger.error(`not a plugin or a store: ${target}\n  - only plugins move, themes and engines stay as they are`)
-    process.exit(1)
+    return false
   }
 
   const count = { move: 0, done: 0, left: 0 }
@@ -75,4 +75,5 @@ export const migrateCmd = async (): Promise<void> => {
     count.left > 0 ? t.warning(`${count.left} left as they are`) : "",
   ]
   ui.outro(summary.filter(Boolean).join("  "))
+  return true
 }

@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { declaresChallenges, runChecks } from "../../src/commands/doctor/checks";
 import { isExtensionDir } from "../../src/commands/doctor/detect";
@@ -6,6 +7,7 @@ import { checkLayout } from "../../src/commands/doctor/layout";
 import { runStoreChecks } from "../../src/commands/doctor/store";
 import type { StoreManifest } from "../../src/commands/doctor/types";
 import { clearFolders, folder, read } from "../helpers/folders";
+import { DOWN, ENTER, inTerminal } from "../helpers/terminal";
 
 afterAll(clearFolders);
 
@@ -113,4 +115,50 @@ describe("doctor and index.jsx", () => {
 
     expect(await declaresChallenges(dir)).toBe(true);
   });
+});
+
+describe("doctor finds something wrong", () => {
+  const MENU = "what do you want to do?";
+  const CASES = [
+    ["a folder that isn't there", "nothere", "directory not found"],
+    ["a folder that is no extension", "empty", "not a recognisable extension or store"],
+    ["an extension with a problem", "elsewhere/plugins/broken", "issues found"],
+    ["a store with a problem", ".", "store has issues"],
+  ] as const;
+
+  const broken = async () => {
+    const { root } = await store();
+    await mkdir(join(root, "empty"));
+    await mkdir(join(root, "elsewhere/plugins/broken/deprecated"), { recursive: true });
+    await writeFile(join(root, "elsewhere/plugins/broken/index.jsx"), NEW_ONLY);
+    await writeFile(join(root, "elsewhere/plugins/broken/deprecated/index.js"), NEW_ONLY);
+    return root;
+  };
+
+  for (const [name, target, message] of CASES) {
+    test(`${name}: exits with 1 inline`, async () => {
+      const { code, output } = await inTerminal(await broken(), ["doctor", target], [
+        { when: "apply safe fixes automatically?", press: ["n"] },
+      ]);
+
+      expect(code).toBe(1);
+      expect(output).toContain(message);
+    });
+
+    test(`${name}: goes back to the menu`, async () => {
+      const { code } = await inTerminal(
+        await broken(),
+        [],
+        [
+          { when: MENU, press: [DOWN, DOWN, DOWN, ENTER] },
+          { when: "path to extension folder or store root", press: [target, ENTER] },
+          { when: "apply safe fixes automatically?", press: ["n"] },
+          { when: message, press: [] },
+        ],
+        MENU,
+      );
+
+      expect(code).toBeNull();
+    });
+  }
 });
