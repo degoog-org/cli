@@ -151,6 +151,34 @@ Doctor checks both engine and transport values. It fails on an unknown `challeng
 
 Doctor also warns about any image over 250 KB in an extension folder, screenshots included. Every degoog instance that adds your store downloads them, so the warning shows the image's size and dimensions plus a `magick` command that resizes it to 1600px and converts it to WebP. Degoog shows `.webp` screenshots like any other.
 
+## Move an old plugin
+
+`migrate` moves a plugin from `index.js` to the `index.jsx` shape. Give it a plugin folder, a plugin name inside a store, or a store root to move every plugin in it.
+
+```sh
+degoog-cli migrate weather
+```
+
+```
+FIX   index.js is now deprecated/index.ts
+FIX   deprecation comment added - index.js, script.js, style.css
+FIX   started the new files - index.draft.jsx, index.draft.css
+FIX   version 1.4.1 is now 1.5.0
+```
+
+The old plugin keeps working. A new `index.js` points at `deprecated/index.ts`, and `minDegoogVersion` stays as it was. degoog ignores both drafts, so take your time with them.
+
+`index.draft.jsx` has the name, description, triggers, settings and the constants they use. You do the rest.
+
+1. Write `execute`, `executeSearch` or `intercept` with components. Put texts in `locales/` and read them with `t()`.
+2. Copy what you still need out of `deprecated/`, such as `configure`, `init`, `isConfigured` and routes. Don't import from that folder. If the draft uses a name from a file that moved, `migrate` tells you which.
+3. Cut `index.draft.css` down to what the components don't do.
+4. Rewrite `script.js` as `page.client.js` or a `*.client.jsx` component.
+5. Delete `supportsNojs: false` if your command or panel works without a script.
+6. Take `draft` out of both names. Do this last, because degoog 1.4.0 uses `index.jsx` as soon as it exists.
+
+Running `migrate` again never overwrites a draft. If moving the files would break something, it leaves the plugin as it is and says why. Themes and engines don't move.
+
 ## Running without prompts
 
 Every command also runs without the interactive UI, for scripts, CI, or piping. The CLI goes headless when you pass `-y` / `--yes`, when stdin or stdout is not a terminal, or when `CI` or `DEGOOG_HEADLESS=1` is set. Headless runs never prompt. They read flags, fall back to defaults, and exit `1` when a required value is missing or a check fails. The CLI drops colours when output is not a terminal, or with `--no-color` / `NO_COLOR`.
@@ -163,12 +191,13 @@ degoog-cli search --json --limit 5 "degoog extensions"
 degoog-cli doctor ./my-store --fix --plugin-type command
 ```
 
-| Command  | Flags                                                                                                                                       | Headless defaults                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `create` | `<name>` (or `--name`), `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--home-cards`, `--include <parts\|all>` | A name is required, `--type` defaults to `plugin-bang`. The new plugins go to `plugins/`, other types to the store category, otherwise `.` |
-| `search` | `<query>`, `--json`, `--limit <n>`                                                                                                          | Query is required. `--json` always skips the result browser                                   |
-| `login`  | `--instance-url` (or `DEGOOG_INSTANCE_URL`), `--api-key` (or `DEGOOG_API_KEY`), `--username`, `--website`                                   | Only the values you pass are changed                                                          |
-| `doctor` | `[path]`, `--fix`, `--plugin-type <command\|slot\|interceptor\|search-result-tab>`                                                          | Path defaults to the current directory. Orphan folders are only registered with `--fix`       |
+| Command   | Flags                                                                                                                                       | Headless defaults                                                                             |
+| --------  | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `create`  | `<name>` (or `--name`), `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--home-cards`, `--include <parts\|all>` | A name is required, `--type` defaults to `plugin-bang`. The new plugins go to `plugins/`, other types to the store category, otherwise `.` |
+| `search`  | `<query>`, `--json`, `--limit <n>`                                                                                                          | Query is required. `--json` always skips the result browser                                   |
+| `login`   | `--instance-url` (or `DEGOOG_INSTANCE_URL`), `--api-key` (or `DEGOOG_API_KEY`), `--username`, `--website`                                   | Only the values you pass are changed                                                          |
+| `doctor`  | `[path]`, `--fix`, `--plugin-type <command\|slot\|interceptor\|search-result-tab>`                                                          | Path defaults to the current directory. Orphan folders are only registered with `--fix`       |
+| `migrate` | `[plugin folder\|plugin name\|store root]`                                                                                                  | Path defaults to the current directory                                                        |
 
 Boolean flags accept `--flag=false`. Themes created headless without `--include` get `css` only. Orphan plugin folders are skipped unless `--plugin-type` is given, since doctor cannot guess their type. Run `degoog-cli --help` for the full list.
 
