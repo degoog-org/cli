@@ -11,7 +11,11 @@ afterAll(clearFolders);
 const run = async (cwd: string, ...args: string[]): Promise<number> => {
   const child = Bun.spawn(["bun", CLI, ...args], {
     cwd,
-    env: { ...process.env, DEGOOG_CONFIG_HOME: join(cwd, "..", "no-config"), NO_COLOR: "1" },
+    env: {
+      ...process.env,
+      DEGOOG_CONFIG_HOME: join(cwd, "..", "no-config"),
+      NO_COLOR: "1",
+    },
     stdin: "ignore",
     stdout: "ignore",
     stderr: "ignore",
@@ -19,7 +23,13 @@ const run = async (cwd: string, ...args: string[]): Promise<number> => {
   return child.exited;
 };
 
-const SHAPES = ["plugin-bang", "plugin-slot", "plugin-tab", "plugin-intercept", "plugin-routes"];
+const SHAPES = [
+  "plugin-bang",
+  "plugin-slot",
+  "plugin-tab",
+  "plugin-intercept",
+  "plugin-routes",
+];
 
 describe("create writes the new plugin shape", () => {
   test("a name is all it needs, in an empty folder", async () => {
@@ -38,8 +48,16 @@ describe("create writes the new plugin shape", () => {
         minDegoogVersion: "1.4.0",
       },
     ]);
-    expect(await read(root, "plugins/books/index.jsx")).toContain('trigger: "books"');
-    for (const file of ["index.js", "index.ts", "template.html", "author.json", "README.md"]) {
+    expect(await read(root, "plugins/books/index.jsx")).toContain(
+      'trigger: "books"',
+    );
+    for (const file of [
+      "index.js",
+      "index.ts",
+      "template.html",
+      "author.json",
+      "README.md",
+    ]) {
       expect(await exists(join(root, "plugins/books", file))).toBe(false);
     }
   });
@@ -51,9 +69,16 @@ describe("create writes the new plugin shape", () => {
       expect(await run(root, "create", "my-books", "--type", type)).toBe(0);
 
       const code = await read(root, "plugins/my-books/index.jsx");
-      const imports = new Bun.Transpiler({ loader: "jsx" }).scanImports(code).map((found) => found.path);
-      const asked = [...code.matchAll(/\bt\("([\w-]+)"/g)].map((match) => match[1]!);
-      const strings = asked.length > 0 ? JSON.parse(await read(root, "plugins/my-books/locales/en.json")) : {};
+      const imports = new Bun.Transpiler({ loader: "jsx" })
+        .scanImports(code)
+        .map((found) => found.path);
+      const asked = [...code.matchAll(/\bt\("([\w-]+)"/g)].map(
+        (match) => match[1]!,
+      );
+      const strings =
+        asked.length > 0
+          ? JSON.parse(await read(root, "plugins/my-books/locales/en.json"))
+          : {};
 
       expect(imports).toContain("degoog");
       expect(code).not.toContain("console.");
@@ -62,15 +87,24 @@ describe("create writes the new plugin shape", () => {
     });
   }
 
-  for (const [type, hasCommand] of [["plugin-bang", true], ["plugin-slot", false]] as const) {
+  for (const [type, hasCommand] of [
+    ["plugin-bang", true],
+    ["plugin-slot", false],
+  ] as const) {
     test(`${type} with --home-cards puts a slot on the home page`, async () => {
       const root = await folder({});
 
-      expect(await run(root, "create", "books", "--type", type, "--home-cards")).toBe(0);
+      expect(
+        await run(root, "create", "books", "--type", type, "--home-cards"),
+      ).toBe(0);
 
       const code = await read(root, "plugins/books/index.jsx");
-      const strings = JSON.parse(await read(root, "plugins/books/locales/en.json"));
-      const asked = [...code.matchAll(/\bt\("([\w-]+)"/g)].map((match) => match[1]!);
+      const strings = JSON.parse(
+        await read(root, "plugins/books/locales/en.json"),
+      );
+      const asked = [...code.matchAll(/\bt\("([\w-]+)"/g)].map(
+        (match) => match[1]!,
+      );
 
       expect(code).toContain('position: "home"');
       expect(code).not.toContain("homeCards");
@@ -104,18 +138,35 @@ describe("create in a terminal", () => {
   const pick = (downs: number) => [
     { when: "Extension name", press: ["books", ENTER] },
     { when: "What type of extension?", press: [...Array(5).fill(DOWN), ENTER] },
-    { when: "Which plugin subtype?", press: [...Array(downs).fill(DOWN), ENTER] },
+    {
+      when: "Which plugin subtype?",
+      press: [...Array(downs).fill(DOWN), ENTER],
+    },
   ];
 
-  for (const [type, downs] of [["plugin-bang", 0], ["plugin-slot", 1]] as const) {
-    for (const [answer, press] of [["yes", "y"], ["no", "n"]] as const) {
+  for (const [type, downs] of [
+    ["plugin-bang", 0],
+    ["plugin-slot", 1],
+  ] as const) {
+    for (const [answer, press] of [
+      ["yes", "y"],
+      ["no", "n"],
+    ] as const) {
       test(`${type} asks about home cards, ${answer}`, async () => {
         const root = await folder({});
 
-        const { code } = await inTerminal(root, ["create"], [...pick(downs), { when: HOME_CARDS, press: [press] }]);
+        const { code } = await inTerminal(
+          root,
+          ["create"],
+          [...pick(downs), { when: HOME_CARDS, press: [press] }],
+        );
 
         expect(code).toBe(0);
-        expect((await read(root, "plugins/books/index.jsx")).includes('position: "home"')).toBe(answer === "yes");
+        expect(
+          (await read(root, "plugins/books/index.jsx")).includes(
+            'position: "home"',
+          ),
+        ).toBe(answer === "yes");
       });
     }
   }
@@ -136,6 +187,8 @@ describe("create in a terminal", () => {
 
     expect(code).toBe(0);
     expect(output).not.toContain("?");
-    expect(await read(root, "plugins/books/index.jsx")).not.toContain('position: "home"');
+    expect(await read(root, "plugins/books/index.jsx")).not.toContain(
+      'position: "home"',
+    );
   });
 });

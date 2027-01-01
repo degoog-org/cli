@@ -45,8 +45,8 @@ export const doctorCmd = async (): Promise<boolean> => {
   const applyFix = fixFlag || (await promptConfirm(t.muted("apply safe fixes automatically?")))
 
   if (!(await exists(targetDir))) {
-    logger.error(`directory not found: ${targetDir}`)
-    return false
+    logger.error(`directory not found: ${targetDir}`);
+    return false;
   }
 
   const target = await detectTarget(targetDir)
@@ -55,8 +55,8 @@ export const doctorCmd = async (): Promise<boolean> => {
       `not a recognisable extension or store: ${targetDir}\n` +
         "  - an extension has theme.json, index.jsx or index.{ts,js}\n" +
         "  - a store has a package.json with plugins/themes/engines/transports/autocomplete/favicon arrays",
-    )
-    return false
+    );
+    return false;
   }
 
   if (target.kind === "store") {
@@ -69,11 +69,11 @@ export const doctorCmd = async (): Promise<boolean> => {
     )
     console.log("")
     if (summary.failed > 0) {
-      ui.outro(t.danger(`store has issues - ${summaryLine(summary)}`))
-      return false
+      ui.outro(t.danger(`store has issues - ${summaryLine(summary)}`));
+      return false;
     }
-    ui.outro(t.success(`store looks good - ${summaryLine(summary)}`))
-    return true
+    ui.outro(t.success(`store looks good - ${summaryLine(summary)}`));
+    return true;
   }
 
   ui.info(t.muted(`checking extension at ${targetDir}`))
@@ -82,13 +82,17 @@ export const doctorCmd = async (): Promise<boolean> => {
   console.log("")
 
   if (failed && !applyFix) {
-    ui.outro(t.danger("issues found - re-run and choose to apply fixes, or pass --fix"))
-    return false
+    ui.outro(
+      t.danger(
+        "issues found - re-run and choose to apply fixes, or pass --fix",
+      ),
+    );
+    return false;
   }
   if (failed) {
-    ui.outro(t.warning("some issues could not be auto-fixed (see WARN above)"))
-    return false
+    ui.outro(t.warning("some issues could not be auto-fixed (see WARN above)"));
+    return false;
   }
-  ui.outro(t.success("all checks passed"))
-  return true
-}
+  ui.outro(t.success("all checks passed"));
+  return true;
+};

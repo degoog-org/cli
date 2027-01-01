@@ -8,7 +8,12 @@ export const ENTER = "\r";
 
 type Step = { when: string; press: string[] };
 
-export const inTerminal = async (cwd: string, args: string[], steps: Step[], until?: string) => {
+export const inTerminal = async (
+  cwd: string,
+  args: string[],
+  steps: Step[],
+  until?: string,
+) => {
   let output = "";
   let seen = 0;
   const env: Record<string, string | undefined> = {
@@ -38,7 +43,8 @@ export const inTerminal = async (cwd: string, args: string[], steps: Step[], unt
   const waitFor = async (text: string) => {
     const end = Date.now() + WAIT_MS;
     while (output.indexOf(text, seen) === -1) {
-      if (Date.now() > end) throw new Error(`never saw "${text}" in:\n${output}`);
+      if (Date.now() > end)
+        throw new Error(`never saw "${text}" in:\n${output}`);
       await Bun.sleep(20);
     }
     seen = output.indexOf(text, seen) + text.length;

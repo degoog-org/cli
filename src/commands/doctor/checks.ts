@@ -1,14 +1,19 @@
-import { readFile, writeFile, readdir } from "node:fs/promises"
-import type { Dirent } from "node:fs"
-import { join, basename } from "node:path"
-import { exists } from "./detect"
-import { checkThemeManifest } from "./theme-manifest"
-import { findStoreRoot } from "../../utils/store"
-import { checkImageSizes } from "./images"
-import { checkLayout } from "./layout"
-import { NEW_BROWSER_SCRIPT, readEntrySource } from "../../utils/extension"
-import { DEPRECATED_DIR } from "../../deprecated/paths" // @deprecated old extension system
-import { ENGINE_CHALLENGES, type CheckResult, type ExtensionKind, type RunSummary } from "./types"
+import { readFile, writeFile, readdir } from "node:fs/promises";
+import type { Dirent } from "node:fs";
+import { join, basename } from "node:path";
+import { exists } from "./detect";
+import { checkThemeManifest } from "./theme-manifest";
+import { findStoreRoot } from "../../utils/store";
+import { checkImageSizes } from "./images";
+import { checkLayout } from "./layout";
+import { NEW_BROWSER_SCRIPT, readEntrySource } from "../../utils/extension";
+import { DEPRECATED_DIR } from "../../deprecated/paths"; // @deprecated old extension system
+import {
+  ENGINE_CHALLENGES,
+  type CheckResult,
+  type ExtensionKind,
+  type RunSummary,
+} from "./types";
 
 const readJson = async <T>(path: string): Promise<T | null> => {
   try {
@@ -83,11 +88,13 @@ const checkThemePaths = async (
   return results
 }
 
-const SOURCE_EXT = /\.(js|mjs|cjs|ts|jsx|tsx)$/
-const PLUGIN_LITERAL_RE = /(["'`])\/api\/plugin\/([A-Za-z0-9._-]+)((?:\/[^"'`]*)?)\1/g
-const PLUGIN_LITERAL_TEST = /(["'`])\/api\/plugin\/[A-Za-z0-9._-]+/
-const BASENAME_DIR_RE = /basename\(\s*ctx\.dir\s*\)/g
-const BASENAME_IMPORT_RE = /^\s*import\s*\{\s*basename\s*\}\s*from\s*["'](?:node:)?path["'];?\s*$\n?/m
+const SOURCE_EXT = /\.(js|mjs|cjs|ts|jsx|tsx)$/;
+const PLUGIN_LITERAL_RE =
+  /(["'`])\/api\/plugin\/([A-Za-z0-9._-]+)((?:\/[^"'`]*)?)\1/g;
+const PLUGIN_LITERAL_TEST = /(["'`])\/api\/plugin\/[A-Za-z0-9._-]+/;
+const BASENAME_DIR_RE = /basename\(\s*ctx\.dir\s*\)/g;
+const BASENAME_IMPORT_RE =
+  /^\s*import\s*\{\s*basename\s*\}\s*from\s*["'](?:node:)?path["'];?\s*$\n?/m;
 
 const migrateClientScript = (src: string): { out: string; count: number } => {
   let count = 0
@@ -119,11 +126,14 @@ const checkRouteConventions = async (dir: string, doFix: boolean): Promise<Check
   } catch {
     return results
   }
-  const deprecated = await readdir(join(dir, DEPRECATED_DIR)).catch((): string[] => [])
-  const sourceFiles = [...entries, ...deprecated.map((file) => `${DEPRECATED_DIR}/${file}`)].filter(
-    (file) => SOURCE_EXT.test(file) && !NEW_BROWSER_SCRIPT.test(file),
-  )
-  let hadFindings = false
+  const deprecated = await readdir(join(dir, DEPRECATED_DIR)).catch(
+    (): string[] => [],
+  );
+  const sourceFiles = [
+    ...entries,
+    ...deprecated.map((file) => `${DEPRECATED_DIR}/${file}`),
+  ].filter((file) => SOURCE_EXT.test(file) && !NEW_BROWSER_SCRIPT.test(file));
+  let hadFindings = false;
 
   for (const file of sourceFiles) {
     const full = join(dir, file)
@@ -191,9 +201,9 @@ const checkRouteConventions = async (dir: string, doFix: boolean): Promise<Check
   return results
 }
 
-const FAVICON_SOURCE_EXT = /\.(js|mjs|cjs|ts|jsx|tsx|html)$/
-const HAND_BUILT_FAVICON_RE = /\/api\/proxy\/favicon\?domain=/
-const FAVICON_SIGNER_RE = /\bsignFaviconUrl\b/
+const FAVICON_SOURCE_EXT = /\.(js|mjs|cjs|ts|jsx|tsx|html)$/;
+const HAND_BUILT_FAVICON_RE = /\/api\/proxy\/favicon\?domain=/;
+const FAVICON_SIGNER_RE = /\bsignFaviconUrl\b/;
 
 const readPluginSources = async (dir: string, rel = ""): Promise<{ file: string; src: string }[]> => {
   let entries: Dirent[]
@@ -236,15 +246,18 @@ export const checkFaviconUrls = async (dir: string): Promise<CheckResult[]> => {
 export const usesFaviconSigner = async (dir: string): Promise<boolean> =>
   (await readPluginSources(dir)).some(({ src }) => FAVICON_SIGNER_RE.test(src))
 
-const CHALLENGES_RE = /(?<![.\w$])challenges\s*[:=]\s*(\[[^\]]*\]|[^\s,;}]+)/
-const HANDLES_CHALLENGES_RE = /(?<![.\w$])handlesChallenges\s*[:=]\s*([^\s,;}]+)/
-const STRING_LITERAL_RE = /^(["'`])([^"'`]*)\1$/
+const CHALLENGES_RE = /(?<![.\w$])challenges\s*[:=]\s*(\[[^\]]*\]|[^\s,;}]+)/;
+const HANDLES_CHALLENGES_RE =
+  /(?<![.\w$])handlesChallenges\s*[:=]\s*([^\s,;}]+)/;
+const STRING_LITERAL_RE = /^(["'`])([^"'`]*)\1$/;
 
 const HOME_CARDS_RE = /(?<![.\w$])homeCards\s*:\s*([^,}\n]+)/
 const NOT_A_SWITCH_RE = /^(["'`\d[{]|null\b|undefined\b)/
 
 const hasBrowserScript = async (dir: string): Promise<boolean> =>
-  (await readdir(dir)).some((file) => file === "script.js" || NEW_BROWSER_SCRIPT.test(file))
+  (await readdir(dir)).some(
+    (file) => file === "script.js" || NEW_BROWSER_SCRIPT.test(file),
+  );
 
 export const checkChallengesValue = (raw: string): CheckResult => {
   const label = '"challenges" is valid'
@@ -290,7 +303,13 @@ export const checkHomeCards = async (dir: string): Promise<CheckResult[]> => {
     return [{ label, status: "fail", detail: `must be true, false or a function, got ${raw}` }]
   }
   if (raw !== "false" && !(await hasBrowserScript(dir))) {
-    return [{ label, status: "warn", detail: "no script.js or .client.jsx to add the cards to the home page" }]
+    return [
+      {
+        label,
+        status: "warn",
+        detail: "no script.js or .client.jsx to add the cards to the home page",
+      },
+    ];
   }
   return [{ label, status: "pass" }]
 }
@@ -401,9 +420,10 @@ export const runChecks = async (
     results.push({
       label: "extension type detected",
       status: "fail",
-      detail: "the type comes from the parent folder, name it plugins, engines, transports, autocomplete or favicon",
-    })
-    return { results, failed: true }
+      detail:
+        "the type comes from the parent folder, name it plugins, engines, transports, autocomplete or favicon",
+    });
+    return { results, failed: true };
   }
 
   results.push({ label: `extension type: ${kind}`, status: "pass" })
@@ -428,18 +448,18 @@ export const runChecks = async (
   }
 
   if (kind === "plugin") {
-    const routeChecks = await checkRouteConventions(dir, doFix)
-    results.push(...routeChecks)
-    if (routeChecks.some((c) => c.status === "fail")) failed = true
-    const faviconChecks = await checkFaviconUrls(dir)
-    results.push(...faviconChecks)
-    if (faviconChecks.some((c) => c.status === "fail")) failed = true
-    const homeChecks = await checkHomeCards(dir)
-    results.push(...homeChecks)
-    if (homeChecks.some((c) => c.status === "fail")) failed = true
-    const layoutChecks = await checkLayout(dir)
-    results.push(...layoutChecks)
-    if (layoutChecks.some((c) => c.status === "fail")) failed = true
+    const routeChecks = await checkRouteConventions(dir, doFix);
+    results.push(...routeChecks);
+    if (routeChecks.some((c) => c.status === "fail")) failed = true;
+    const faviconChecks = await checkFaviconUrls(dir);
+    results.push(...faviconChecks);
+    if (faviconChecks.some((c) => c.status === "fail")) failed = true;
+    const homeChecks = await checkHomeCards(dir);
+    results.push(...homeChecks);
+    if (homeChecks.some((c) => c.status === "fail")) failed = true;
+    const layoutChecks = await checkLayout(dir);
+    results.push(...layoutChecks);
+    if (layoutChecks.some((c) => c.status === "fail")) failed = true;
   }
 
   results.push(...(await checkImageSizes(dir)))

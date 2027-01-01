@@ -1,24 +1,34 @@
-import * as p from "@clack/prompts"
-import { loginCmd } from "./commands/login"
-import { createCmd } from "./commands/create"
-import { searchCmd } from "./commands/search"
-import { doctorCmd } from "./commands/doctor"
-import { migrateCmd } from "./deprecated/migrate" // @deprecated old extension system
-import { title, t } from "./utils/theme"
-import { checkLatest, VERSION, updateCmd } from "./utils/version"
-import { argv } from "./utils/argv"
-import { isHeadless } from "./utils/headless"
-import { logger } from "./utils/logger"
-import { THEME_PARTS } from "./generators/theme"
-import { ExtType } from "./types"
+import * as p from "@clack/prompts";
+import { loginCmd } from "./commands/login";
+import { createCmd } from "./commands/create";
+import { searchCmd } from "./commands/search";
+import { doctorCmd } from "./commands/doctor";
+import { migrateCmd } from "./deprecated/migrate"; // @deprecated old extension system
+import { title, t } from "./utils/theme";
+import { checkLatest, VERSION, updateCmd } from "./utils/version";
+import { argv } from "./utils/argv";
+import { isHeadless } from "./utils/headless";
+import { logger } from "./utils/logger";
+import { THEME_PARTS } from "./generators/theme";
+import { ExtType } from "./types";
 
 const SUBCOMMANDS: Record<string, () => Promise<void>> = {
-  create: async () => { await createCmd() },
-  login:  async () => { await loginCmd() },
-  search: async () => { await searchCmd() },
-  doctor: async () => { if (!(await doctorCmd())) process.exit(1) },
-  migrate: async () => { if (!(await migrateCmd())) process.exit(1) }, // @deprecated old extension system
-}
+  create: async () => {
+    await createCmd();
+  },
+  login: async () => {
+    await loginCmd();
+  },
+  search: async () => {
+    await searchCmd();
+  },
+  doctor: async () => {
+    if (!(await doctorCmd())) process.exit(1);
+  },
+  migrate: async () => {
+    if (!(await migrateCmd())) process.exit(1);
+  }, // @deprecated old extension system
+};
 
 const usage = () => `degoog-cli v${VERSION}
 
@@ -103,14 +113,42 @@ const main = async () => {
 
   while (true) {
     const options = [
-      ...(newVersion ? [{ value: "update", label: t.warning(`Update to v${newVersion}`), hint: `you have v${VERSION}` }] : []),
-      { value: "create", label: t.text("Create extension"), hint: "scaffold a new degoog extension" },
-      { value: "search", label: t.text("Search"),           hint: "search your degoog instance from the terminal" },
-      { value: "login",  label: t.text("Login / Setup"),    hint: "configure your instance and author details" },
-      { value: "doctor", label: t.text("Doctor"),           hint: "validate a local extension folder" },
-      { value: "migrate", label: t.text("Migrate"),        hint: "move an old plugin into deprecated/" }, // @deprecated old extension system
-      { value: "exit",   label: t.muted("Exit") },
-    ]
+      ...(newVersion
+        ? [
+            {
+              value: "update",
+              label: t.warning(`Update to v${newVersion}`),
+              hint: `you have v${VERSION}`,
+            },
+          ]
+        : []),
+      {
+        value: "create",
+        label: t.text("Create extension"),
+        hint: "scaffold a new degoog extension",
+      },
+      {
+        value: "search",
+        label: t.text("Search"),
+        hint: "search your degoog instance from the terminal",
+      },
+      {
+        value: "login",
+        label: t.text("Login / Setup"),
+        hint: "configure your instance and author details",
+      },
+      {
+        value: "doctor",
+        label: t.text("Doctor"),
+        hint: "validate a local extension folder",
+      },
+      {
+        value: "migrate",
+        label: t.text("Migrate"),
+        hint: "move an old plugin into deprecated/",
+      }, // @deprecated old extension system
+      { value: "exit", label: t.muted("Exit") },
+    ];
 
     const action = await p.select({ message: t.muted("what do you want to do?"), options })
 
@@ -123,11 +161,11 @@ const main = async () => {
       p.outro(`run: ${t.brand(updateCmd())}`)
       process.exit(0)
     }
-    if (action === "login") await loginCmd()
-    if (action === "create") await createCmd()
-    if (action === "search") await searchCmd()
-    if (action === "doctor") await doctorCmd()
-    if (action === "migrate") await migrateCmd() // @deprecated old extension system
+    if (action === "login") await loginCmd();
+    if (action === "create") await createCmd();
+    if (action === "search") await searchCmd();
+    if (action === "doctor") await doctorCmd();
+    if (action === "migrate") await migrateCmd(); // @deprecated old extension system
   }
 }
 

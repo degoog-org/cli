@@ -104,11 +104,17 @@ export const registerExtensionInStore = async (
   const store = await readStoreManifest(storeDir)
   if (!store) return
 
-  const category = extTypeToCategory(extType)
-  const entry = buildStoreEntry(name, extType, challenges, toolkit, description)
-  const manifest = { ...store.manifest }
-  const existing = manifest[category]
-  const list = Array.isArray(existing) ? [...(existing as StoreEntry[])] : []
+  const category = extTypeToCategory(extType);
+  const entry = buildStoreEntry(
+    name,
+    extType,
+    challenges,
+    toolkit,
+    description,
+  );
+  const manifest = { ...store.manifest };
+  const existing = manifest[category];
+  const list = Array.isArray(existing) ? [...(existing as StoreEntry[])] : [];
 
   if (list.some((e) => e.path === entry.path)) return
 
@@ -132,14 +138,28 @@ export const startStore = async (
     ...Object.fromEntries(categories.map((category) => [category, []])),
   }
 
-  const manifestPath = join(resolved, "package.json")
-  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf-8")
-  logger.success(`created ${manifestPath}`)
-}
+  const manifestPath = join(resolved, "package.json");
+  await writeFile(
+    manifestPath,
+    JSON.stringify(manifest, null, 2) + "\n",
+    "utf-8",
+  );
+  logger.success(`created ${manifestPath}`);
+};
 
-export const scaffoldStore = async (dir: string, config: Config): Promise<void> => {
-  const resolved = resolve(dir)
-  await startStore(resolved, config, ["plugins", "themes", "engines", "transports", "autocomplete", "favicon"])
+export const scaffoldStore = async (
+  dir: string,
+  config: Config,
+): Promise<void> => {
+  const resolved = resolve(dir);
+  await startStore(resolved, config, [
+    "plugins",
+    "themes",
+    "engines",
+    "transports",
+    "autocomplete",
+    "favicon",
+  ]);
 
   for (const category of EXTENSION_CATEGORIES) {
     const categoryDir = join(resolved, category)

@@ -6,7 +6,12 @@ import { generateEngine } from "../generators/engine";
 import { generateTransport } from "../generators/transport";
 import { generateAutocomplete } from "../generators/autocomplete";
 import { generateFavicon } from "../generators/favicon";
-import { generateTheme, needsToolkit, pickThemeParts, THEME_PARTS } from "../generators/theme";
+import {
+  generateTheme,
+  needsToolkit,
+  pickThemeParts,
+  THEME_PARTS,
+} from "../generators/theme";
 import { generatePluginMid } from "../generators/plugin-mid";
 import {
   canHaveHomeCard,
@@ -95,7 +100,8 @@ const pluginOutDir = async (
   const store = await findStoreRoot(cwd);
   if (store) return join(store.dir, "plugins");
   if (argv.initStore) await scaffoldStore(cwd, config);
-  else if (!(await exists(join(cwd, "package.json")))) await startStore(cwd, config);
+  else if (!(await exists(join(cwd, "package.json"))))
+    await startStore(cwd, config);
   return join(cwd, "plugins");
 };
 
@@ -122,15 +128,17 @@ const askConfirm = async (
 }
 
 export const createCmd = async () => {
-  let name: string
-  const given = positionalsAfter("create")[0] ?? argv.name
+  let name: string;
+  const given = positionalsAfter("create")[0] ?? argv.name;
 
   if (given && SLUG_RE.test(given)) {
-    name = given
+    name = given;
   } else if (isHeadless) {
-    return fail(given
-      ? `invalid name "${given}": lowercase letters, numbers and hyphens only`
-      : "a name is required when running without a terminal: degoog-cli create <name>")
+    return fail(
+      given
+        ? `invalid name "${given}": lowercase letters, numbers and hyphens only`
+        : "a name is required when running without a terminal: degoog-cli create <name>",
+    );
   } else {
     const input = await p.text({
       message: "Extension name",
@@ -145,20 +153,22 @@ export const createCmd = async () => {
     name = input
   }
 
-  let extType: ExtType
-  let fromMenu = false
+  let extType: ExtType;
+  let fromMenu = false;
 
   if (argv.type && VALID_TYPES.includes(argv.type)) {
     extType = argv.type as ExtType
   } else if (!argv.type && given) {
-    extType = ExtType.PluginBang
+    extType = ExtType.PluginBang;
   } else if (isHeadless) {
-    return fail(`invalid --type "${argv.type}". Valid: ${VALID_TYPES.join(", ")}`)
+    return fail(
+      `invalid --type "${argv.type}". Valid: ${VALID_TYPES.join(", ")}`,
+    );
   } else {
-    const picked = await promptExtType()
-    if (!picked) return
-    extType = picked
-    fromMenu = true
+    const picked = await promptExtType();
+    if (!picked) return;
+    extType = picked;
+    fromMenu = true;
   }
 
   let challenges = false
@@ -182,7 +192,7 @@ export const createCmd = async () => {
     handlesChallenges = picked
   }
 
-  let homeCards = argv.homeCards === true && canHaveHomeCard(extType)
+  let homeCards = argv.homeCards === true && canHaveHomeCard(extType);
 
   if (fromMenu && canHaveHomeCard(extType)) {
     const picked = await askConfirm(
@@ -195,19 +205,23 @@ export const createCmd = async () => {
 
   const themeParts = extType === ExtType.Theme ? parseThemeParts() : undefined
 
-  const config = await loadConfig()
-  const toolkitPlugin = isToolkitPlugin(extType)
-  const outDir = toolkitPlugin ? await pluginOutDir(config) : await resolveOutDir(extType, config)
-  if (!outDir) return
+  const config = await loadConfig();
+  const toolkitPlugin = isToolkitPlugin(extType);
+  const outDir = toolkitPlugin
+    ? await pluginOutDir(config)
+    : await resolveOutDir(extType, config);
+  if (!outDir) return;
 
   if (toolkitPlugin && argv.homeCards && !homeCards) {
-    ui.warn(`home cards go with ${ExtType.PluginBang} or ${ExtType.PluginSlot}, made without them`)
+    ui.warn(
+      `home cards go with ${ExtType.PluginBang} or ${ExtType.PluginSlot}, made without them`,
+    );
   }
 
   const ctx: GeneratorCtx = { name, outDir, config, challenges, handlesChallenges, homeCards }
   if (themeParts) ctx.themeParts = themeParts
 
-  let toolkit = toolkitPlugin
+  let toolkit = toolkitPlugin;
   if (extType === ExtType.Theme) {
     ctx.themeParts ??= await pickThemeParts()
     toolkit = needsToolkit(ctx.themeParts)
@@ -224,9 +238,9 @@ export const createCmd = async () => {
       challenges,
       toolkit,
       pluginDescription(extType, name, homeCards),
-    )
+    );
   } else if (toolkitPlugin) {
-    await writeOut(join(createdPath, "author.json"), authorJsonTpl(config))
+    await writeOut(join(createdPath, "author.json"), authorJsonTpl(config));
   }
 
   ui.note(

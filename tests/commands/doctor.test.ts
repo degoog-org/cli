@@ -1,7 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { declaresChallenges, runChecks } from "../../src/commands/doctor/checks";
+import {
+  declaresChallenges,
+  runChecks,
+} from "../../src/commands/doctor/checks";
 import { isExtensionDir } from "../../src/commands/doctor/detect";
 import { checkLayout } from "../../src/commands/doctor/layout";
 import { runStoreChecks } from "../../src/commands/doctor/store";
@@ -18,7 +21,15 @@ const store = async () => {
     name: "s",
     description: "d",
     author: "a",
-    plugins: [{ path: "plugins/books", name: "books", description: "d", version: "1.0.0", type: "command" }],
+    plugins: [
+      {
+        path: "plugins/books",
+        name: "books",
+        description: "d",
+        version: "1.0.0",
+        type: "command",
+      },
+    ],
   };
   const root = await folder({
     "package.json": JSON.stringify(manifest),
@@ -45,13 +56,22 @@ describe("doctor and index.jsx", () => {
   });
 
   test("a folder missing from package.json is no failure", async () => {
-    const manifest: StoreManifest = { name: "s", description: "d", author: "a" };
+    const manifest: StoreManifest = {
+      name: "s",
+      description: "d",
+      author: "a",
+    };
     const root = await folder({
       "package.json": JSON.stringify(manifest),
       "transports/left-behind/index.js": NEW_ONLY,
     });
 
-    const summary = await runStoreChecks(root, join(root, "package.json"), manifest, false);
+    const summary = await runStoreChecks(
+      root,
+      join(root, "package.json"),
+      manifest,
+      false,
+    );
 
     expect(summary.failed).toBe(0);
   });
@@ -60,7 +80,9 @@ describe("doctor and index.jsx", () => {
     const { root, manifest, path } = await store();
 
     const summary = await runStoreChecks(root, path, manifest, true);
-    const written = JSON.parse(await read(root, "package.json")) as StoreManifest;
+    const written = JSON.parse(
+      await read(root, "package.json"),
+    ) as StoreManifest;
 
     expect(summary.failed).toBe(0);
     expect(written.plugins).toHaveLength(1);
@@ -69,7 +91,8 @@ describe("doctor and index.jsx", () => {
 
   test("server files anybody can download are pointed out", async () => {
     const dir = await folder({
-      "index.jsx": 'import "./lib/db.js";\nimport "./keys.ts";\nimport "./page.client.js";\nexport default {};\n',
+      "index.jsx":
+        'import "./lib/db.js";\nimport "./keys.ts";\nimport "./page.client.js";\nexport default {};\n',
       "lib/db.js": 'import "./more.js";\n',
       "lib/more.js": "export const a = 1;\n",
       "keys.ts": "export const b = 1;\n",
@@ -78,7 +101,9 @@ describe("doctor and index.jsx", () => {
     });
 
     const { results, failed } = await runChecks(dir, false, "plugin");
-    const flagged = results.filter((r) => r.status !== "pass" && r.detail?.startsWith("anybody"));
+    const flagged = results.filter(
+      (r) => r.status !== "pass" && r.detail?.startsWith("anybody"),
+    );
 
     expect(failed).toBe(true);
     expect(flagged.map((r) => `${r.status} ${r.label}`)).toEqual([
@@ -104,13 +129,16 @@ describe("doctor and index.jsx", () => {
       "deprecated/index.ts": "export default {};\n",
     });
 
-    expect((await checkLayout(dir)).filter((result) => result.status === "fail")).toEqual([]);
+    expect(
+      (await checkLayout(dir)).filter((result) => result.status === "fail"),
+    ).toEqual([]);
   });
 
   test("settings are still read after the old entry moved", async () => {
     const dir = await folder({
       "index.js": 'export * from "./deprecated/index.ts";\n',
-      "deprecated/index.ts": 'export const engine = { challenges: ["anubis"] };\n',
+      "deprecated/index.ts":
+        'export const engine = { challenges: ["anubis"] };\n',
     });
 
     expect(await declaresChallenges(dir)).toBe(true);
@@ -121,7 +149,11 @@ describe("doctor finds something wrong", () => {
   const MENU = "what do you want to do?";
   const CASES = [
     ["a folder that isn't there", "nothere", "directory not found"],
-    ["a folder that is no extension", "empty", "not a recognisable extension or store"],
+    [
+      "a folder that is no extension",
+      "empty",
+      "not a recognisable extension or store",
+    ],
     ["an extension with a problem", "elsewhere/plugins/broken", "issues found"],
     ["a store with a problem", ".", "store has issues"],
   ] as const;
@@ -129,17 +161,24 @@ describe("doctor finds something wrong", () => {
   const broken = async () => {
     const { root } = await store();
     await mkdir(join(root, "empty"));
-    await mkdir(join(root, "elsewhere/plugins/broken/deprecated"), { recursive: true });
+    await mkdir(join(root, "elsewhere/plugins/broken/deprecated"), {
+      recursive: true,
+    });
     await writeFile(join(root, "elsewhere/plugins/broken/index.jsx"), NEW_ONLY);
-    await writeFile(join(root, "elsewhere/plugins/broken/deprecated/index.js"), NEW_ONLY);
+    await writeFile(
+      join(root, "elsewhere/plugins/broken/deprecated/index.js"),
+      NEW_ONLY,
+    );
     return root;
   };
 
   for (const [name, target, message] of CASES) {
     test(`${name}: exits with 1 inline`, async () => {
-      const { code, output } = await inTerminal(await broken(), ["doctor", target], [
-        { when: "apply safe fixes automatically?", press: ["n"] },
-      ]);
+      const { code, output } = await inTerminal(
+        await broken(),
+        ["doctor", target],
+        [{ when: "apply safe fixes automatically?", press: ["n"] }],
+      );
 
       expect(code).toBe(1);
       expect(output).toContain(message);
@@ -151,7 +190,10 @@ describe("doctor finds something wrong", () => {
         [],
         [
           { when: MENU, press: [DOWN, DOWN, DOWN, ENTER] },
-          { when: "path to extension folder or store root", press: [target, ENTER] },
+          {
+            when: "path to extension folder or store root",
+            press: [target, ENTER],
+          },
           { when: "apply safe fixes automatically?", press: ["n"] },
           { when: message, press: [] },
         ],

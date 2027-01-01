@@ -5,10 +5,21 @@ import type { CheckResult } from "./types"
 type Manifest = Record<string, unknown>
 
 const MANIFEST_KEYS = [
-  "name", "author", "description", "version", "css", "js", "settingsSchema",
-  "dataAttrsFromSettings", "cssVarsFromSettings", "regions", "layerCoreCss",
-  "html", "templates", "toolkit",
-]
+  "name",
+  "author",
+  "description",
+  "version",
+  "css",
+  "js",
+  "settingsSchema",
+  "dataAttrsFromSettings",
+  "cssVarsFromSettings",
+  "regions",
+  "layerCoreCss",
+  "html",
+  "templates",
+  "toolkit",
+];
 
 const HTML_KEYS = [
   "layout", "index", "search", "settings", "gandalf", "robots-takeover", "teapot", "404",
