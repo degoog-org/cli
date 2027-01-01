@@ -333,6 +333,7 @@ const buildThemeJson = (name: string, sel: Selection): string => {
   type Manifest = {
     name: string
     description: string
+    toolkit: number
     css?: string
     html?: Partial<Record<HtmlPageKey, string>>
     templates?: Partial<Record<TemplateKey, string>>
@@ -343,7 +344,7 @@ const buildThemeJson = (name: string, sel: Selection): string => {
     regions?: typeof exampleRegions
   }
 
-  const manifest: Manifest = { name, description: "" }
+  const manifest: Manifest = { name, description: "", toolkit: 1 }
 
   if (sel.includeCss) manifest.css = "style.css"
 

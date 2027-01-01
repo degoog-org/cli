@@ -69,13 +69,21 @@ Search needs a configured instance URL.
 
 ## Create an extension
 
-Select **Create extension** from the menu and follow the prompts, or skip them with flags:
+Give it a name and it asks nothing:
 
 ```sh
-degoog-cli create --name my-engine --type engine --out ./extensions
+degoog-cli create books
 ```
 
-The CLI asks for any flag you leave out, unless it runs headless (see below). The types are:
+That writes a command plugin, `plugins/books/index.jsx` and `plugins/books/locales/en.json`, for degoog 1.4.0 or newer. In an empty folder it writes the store's `package.json` too. Copy `books/` into your degoog's `data/plugins`, restart degoog and search `!books world`.
+
+For anything else, pick **Create extension** from the menu, or pass `--type`:
+
+```sh
+degoog-cli create my-engine --type engine --out ./extensions
+```
+
+The types are:
 
 | Type                | What it is                                                  |
 | ------------------- | ----------------------------------------------------------- |
@@ -91,7 +99,7 @@ The CLI asks for any flag you leave out, unless it runs headless (see below). Th
 | `plugin-middleware` | Hooks into request flows                                    |
 | `plugin-routes`     | Custom HTTP endpoints                                       |
 
-`plugin-bang` and `plugin-slot` ask whether the plugin puts cards on the home page. Answer yes, or pass `--home-cards`, and you get `homeCards: true` plus a `script.js` that adds one card. degoog 1.4.0 uses the flag to lay the home page out for cards before they load.
+`plugin-bang`, `plugin-slot`, `plugin-tab`, `plugin-intercept` and `plugin-routes` write the `index.jsx` shape. The other types haven't changed. Home page cards aren't part of the new shape yet.
 
 ## Theme parts
 
@@ -155,7 +163,7 @@ degoog-cli doctor ./my-store --fix --plugin-type command
 
 | Command  | Flags                                                                                                                                       | Headless defaults                                                                             |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `create` | `--name`, `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--home-cards`, `--include <parts\|all>`                               | `--name` and `--type` are required. Output goes to the detected store category, otherwise `.` |
+| `create` | `<name>` (or `--name`), `--type`, `--out`, `--init-store`, `--challenges`, `--handles-challenges`, `--include <parts\|all>` | A name is required, `--type` defaults to `plugin-bang`. The new plugins go to `plugins/`, other types to the store category, otherwise `.` |
 | `search` | `<query>`, `--json`, `--limit <n>`                                                                                                          | Query is required. `--json` always skips the result browser                                   |
 | `login`  | `--instance-url` (or `DEGOOG_INSTANCE_URL`), `--api-key` (or `DEGOOG_API_KEY`), `--username`, `--website`                                   | Only the values you pass are changed                                                          |
 | `doctor` | `[path]`, `--fix`, `--plugin-type <command\|slot\|interceptor\|search-result-tab>`                                                          | Path defaults to the current directory. Orphan folders are only registered with `--fix`       |

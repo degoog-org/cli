@@ -29,14 +29,15 @@ also runs without prompts: pass -y/--yes, or pipe it, or set CI or DEGOOG_HEADLE
 
 commands:
   create   scaffold a new extension
-             --name <slug>            required without a terminal
-             --type <type>            required without a terminal
+             <name>                   create <name> writes a command plugin and asks nothing
+             --name <slug>            same as <name>
+             --type <type>            default: plugin-bang
                                       ${Object.values(ExtType).join(", ")}
-             --out <dir>              output directory (default: store category, else .)
-             --init-store             create a store in the current directory if none is found
+             --out <dir>              output directory (default: plugins/ for a plugin,
+                                      otherwise the store category, else .)
+             --init-store             create a store with every category folder
              --challenges             engine: site uses an Anubis proof-of-work page
              --handles-challenges     transport: drives a real browser past proof-of-work pages
-             --home-cards             bang or slot plugin: it puts cards on the home page
              --include <parts>        theme: comma-separated parts, or "all" (default: css)
                                       ${THEME_PARTS.join(", ")}
                                       css-vars, layer-core-css, regions, script and the

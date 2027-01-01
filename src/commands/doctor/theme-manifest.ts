@@ -7,7 +7,7 @@ type Manifest = Record<string, unknown>
 const MANIFEST_KEYS = [
   "name", "author", "description", "version", "css", "js", "settingsSchema",
   "dataAttrsFromSettings", "cssVarsFromSettings", "regions", "layerCoreCss",
-  "html", "templates",
+  "html", "templates", "toolkit",
 ]
 
 const HTML_KEYS = [

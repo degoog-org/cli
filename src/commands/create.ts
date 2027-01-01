@@ -7,21 +7,20 @@ import { generateTransport } from "../generators/transport";
 import { generateAutocomplete } from "../generators/autocomplete";
 import { generateFavicon } from "../generators/favicon";
 import { generateTheme, needsToolkit, pickThemeParts, THEME_PARTS } from "../generators/theme";
-import { generatePluginBang } from "../generators/plugin-bang";
-import { generatePluginSlot } from "../generators/plugin-slot";
-import { generatePluginTab } from "../generators/plugin-tab";
-import { generatePluginIntercept } from "../generators/plugin-intercept";
 import { generatePluginMid } from "../generators/plugin-mid";
-import { generatePluginRoute } from "../generators/plugin-route";
+import { generatePlugin, howToTry, isToolkitPlugin, pluginDescription } from "../generators/plugin";
 import { loadConfig } from "../config/store";
-import { argv } from "../utils/argv";
+import { argv, positionalsAfter } from "../utils/argv";
+import { authorJsonTpl, exists, writeOut } from "../utils/files";
 import {
   extTypeToCategory,
   findStoreRoot,
   registerExtensionInStore,
   scaffoldStore,
+  startStore,
 } from "../utils/store";
 import { t } from "../utils/theme";
+import { TOOLKIT_MIN_DEGOOG_VERSION } from "./doctor/types";
 import { ui } from "../utils/ui";
 import { isHeadless, fail } from "../utils/headless";
 
@@ -35,12 +34,12 @@ const GENERATORS: Record<ExtType, (ctx: GeneratorCtx) => Promise<string>> = {
   [ExtType.Autocomplete]: generateAutocomplete,
   [ExtType.Favicon]: generateFavicon,
   [ExtType.Theme]: generateTheme,
-  [ExtType.PluginBang]: generatePluginBang,
-  [ExtType.PluginSlot]: generatePluginSlot,
-  [ExtType.PluginTab]: generatePluginTab,
-  [ExtType.PluginIntercept]: generatePluginIntercept,
+  [ExtType.PluginBang]: generatePlugin(ExtType.PluginBang),
+  [ExtType.PluginSlot]: generatePlugin(ExtType.PluginSlot),
+  [ExtType.PluginTab]: generatePlugin(ExtType.PluginTab),
+  [ExtType.PluginIntercept]: generatePlugin(ExtType.PluginIntercept),
   [ExtType.PluginMiddleware]: generatePluginMid,
-  [ExtType.PluginRoutes]: generatePluginRoute,
+  [ExtType.PluginRoutes]: generatePlugin(ExtType.PluginRoutes),
 };
 
 const resolveOutDir = async (
@@ -82,6 +81,18 @@ const resolveOutDir = async (
   return input || ".";
 };
 
+const pluginOutDir = async (
+  config: Awaited<ReturnType<typeof loadConfig>>,
+): Promise<string> => {
+  if (argv.out) return argv.out;
+  const cwd = process.cwd();
+  const store = await findStoreRoot(cwd);
+  if (store) return join(store.dir, "plugins");
+  if (argv.initStore) await scaffoldStore(cwd, config);
+  else if (!(await exists(join(cwd, "package.json")))) await startStore(cwd, config);
+  return join(cwd, "plugins");
+};
+
 const parseThemeParts = (): string[] | undefined => {
   if (argv.include === undefined) return undefined
   const parts = argv.include.split(",").map((s) => s.trim()).filter(Boolean)
@@ -106,18 +117,19 @@ const askConfirm = async (
 
 export const createCmd = async () => {
   let name: string
+  const given = positionalsAfter("create")[0] ?? argv.name
 
-  if (argv.name && SLUG_RE.test(argv.name)) {
-    name = argv.name
+  if (given && SLUG_RE.test(given)) {
+    name = given
   } else if (isHeadless) {
-    return fail(argv.name
-      ? `invalid --name "${argv.name}": lowercase letters, numbers and hyphens only`
-      : "--name is required when running without a terminal")
+    return fail(given
+      ? `invalid name "${given}": lowercase letters, numbers and hyphens only`
+      : "a name is required when running without a terminal: degoog-cli create <name>")
   } else {
     const input = await p.text({
       message: "Extension name",
       placeholder: "my-extension",
-      initialValue: argv.name ?? "",
+      initialValue: given ?? "",
       validate: (v) => {
         if (!v) return "Name is required"
         if (!SLUG_RE.test(v)) return "Lowercase letters, numbers and hyphens only"
@@ -131,8 +143,10 @@ export const createCmd = async () => {
 
   if (argv.type && VALID_TYPES.includes(argv.type)) {
     extType = argv.type as ExtType
+  } else if (!argv.type && given) {
+    extType = ExtType.PluginBang
   } else if (isHeadless) {
-    return fail(`${argv.type ? `invalid --type "${argv.type}"` : "--type is required when running without a terminal"}. Valid: ${VALID_TYPES.join(", ")}`)
+    return fail(`invalid --type "${argv.type}". Valid: ${VALID_TYPES.join(", ")}`)
   } else {
     const picked = await promptExtType()
     if (!picked) return
@@ -160,27 +174,21 @@ export const createCmd = async () => {
     handlesChallenges = picked
   }
 
-  let homeCards = false
-
-  if (extType === ExtType.PluginSlot || extType === ExtType.PluginBang) {
-    const picked = await askConfirm(
-      argv.homeCards,
-      "Does it put cards on the home page?",
-    )
-    if (picked === null) return
-    homeCards = picked
-  }
-
   const themeParts = extType === ExtType.Theme ? parseThemeParts() : undefined
 
   const config = await loadConfig()
-  const outDir = await resolveOutDir(extType, config)
+  const toolkitPlugin = isToolkitPlugin(extType)
+  const outDir = toolkitPlugin ? await pluginOutDir(config) : await resolveOutDir(extType, config)
   if (!outDir) return
 
-  const ctx: GeneratorCtx = { name, outDir, config, challenges, handlesChallenges, homeCards }
+  if (toolkitPlugin && argv.homeCards) {
+    ui.warn("home cards aren't part of the new plugin shape yet, made without them")
+  }
+
+  const ctx: GeneratorCtx = { name, outDir, config, challenges, handlesChallenges }
   if (themeParts) ctx.themeParts = themeParts
 
-  let toolkit = false
+  let toolkit = toolkitPlugin
   if (extType === ExtType.Theme) {
     ctx.themeParts ??= await pickThemeParts()
     toolkit = needsToolkit(ctx.themeParts)
@@ -190,11 +198,22 @@ export const createCmd = async () => {
 
   const store = await findStoreRoot(createdPath)
   if (store) {
-    await registerExtensionInStore(store.dir, name, extType, challenges, toolkit)
+    await registerExtensionInStore(
+      store.dir,
+      name,
+      extType,
+      challenges,
+      toolkit,
+      pluginDescription(extType, name),
+    )
+  } else if (toolkitPlugin) {
+    await writeOut(join(createdPath, "author.json"), authorJsonTpl(config))
   }
 
   ui.note(
-    `That's it, you now have a sexy template for your extension. Have fun making it your own!`,
+    toolkitPlugin
+      ? `put ${name}/ in your degoog's data/plugins folder\nrestart degoog ${TOOLKIT_MIN_DEGOOG_VERSION} or newer, then ${howToTry(extType, name)}`
+      : `That's it, you now have a sexy template for your extension. Have fun making it your own!`,
     "done",
   )
 }
