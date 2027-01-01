@@ -244,6 +244,20 @@ describe("migrate starts the new files", () => {
     expect(await read(root, "package.json")).toBe(`${STORE.replace('"1.1.3"', '"1.2.0"')}\n`);
   });
 
+  test("it says when the routes were left for the author", async () => {
+    const shapes = [
+      'export default { name: "x", trigger: "x", execute() {}, routes: [{ method: "get", path: "/a" }] };\n',
+      'export const command = { trigger: "x", execute() {} };\nexport const routes = [{ method: "get", path: "/a" }];\n',
+    ];
+    const left = async (source: string) => {
+      const { results } = await migratePlugin(await folder({ "index.js": source }));
+      return results.some((result) => result.label === "routes are not in index.draft.jsx");
+    };
+
+    for (const source of shapes) expect(await left(source)).toBe(true);
+    expect(await left('export default { name: "x", trigger: "x", execute() {}, routes: [] };\n')).toBe(false);
+  });
+
   test("a second run keeps the author's draft and the version", async () => {
     const { root, dir } = await moved();
     await writeFile(join(dir, "index.draft.jsx"), "mine\n");

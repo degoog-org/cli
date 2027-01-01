@@ -10,6 +10,7 @@ export type Needed = { declarations: string[]; missing: string[] }
 
 export type OldSource = {
   parts: Partial<Record<Kind, Property[]>>
+  hasRoutes: boolean
   neededBy: (texts: string[]) => Needed
 }
 
@@ -200,5 +201,12 @@ export const readOldSource = (source: string): OldSource => {
     }
   }
 
-  return { parts, neededBy }
+  const hasRoutes =
+    aliases.has("routes") ||
+    declarations.some((each) => each.name === "routes") ||
+    [fallbackProperties, ...Object.values(parts)].some((properties) =>
+      properties.some((property) => property.key === "routes" && property.value !== "[]"),
+    )
+
+  return { parts, hasRoutes, neededBy }
 }

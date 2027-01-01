@@ -40,10 +40,10 @@ const reindent = (text: string, source: string, indent: number): string => {
   return `${pad}${moved.join("\n")}`
 }
 
-export type Draft = { code: string; missing: string[] }
+export type Draft = { code: string; missing: string[]; routes: boolean }
 
 export const draftEntry = (source: string): Draft | null => {
-  const { parts, neededBy } = readOldSource(source)
+  const { parts, hasRoutes, neededBy } = readOldSource(source)
   const present = PARTS.filter((kind) => parts[kind])
   if (present.length === 0) return null
 
@@ -101,26 +101,28 @@ export const draftEntry = (source: string): Draft | null => {
     "});",
     "",
   ].join("\n")
-  return { code, missing: needed.missing }
+  return { code, missing: needed.missing, routes: hasRoutes }
 }
 
 const readIfThere = async (path: string): Promise<string | null> =>
   (await isFile(path)) ? readFile(path, "utf-8") : null
 
-export type Drafts = { written: string[]; unread: boolean; missing: string[] }
+export type Drafts = { written: string[]; unread: boolean; missing: string[]; routes: boolean }
 
 export const writeDrafts = async (dir: string): Promise<Drafts> => {
   const written: string[] = []
   const source = await readIfThere(join(dir, DEPRECATED_ENTRY))
-  if (source === null) return { written, unread: false, missing: [] }
+  if (source === null) return { written, unread: false, missing: [], routes: false }
 
   let unread = false
   let missing: string[] = []
+  let routes = false
   if (!(await isFile(join(dir, NEW_ENTRY))) && !(await isFile(join(dir, DRAFT_ENTRY)))) {
     const draft = draftEntry(source)
     unread = draft === null
     if (draft !== null) {
       missing = draft.missing
+      routes = draft.routes
       await writeFile(join(dir, DRAFT_ENTRY), draft.code, "utf-8")
       written.push(DRAFT_ENTRY)
     }
@@ -132,7 +134,7 @@ export const writeDrafts = async (dir: string): Promise<Drafts> => {
     written.push(DRAFT_STYLES)
   }
 
-  return { written, unread, missing }
+  return { written, unread, missing, routes }
 }
 
 export const bumpVersion = async (dir: string): Promise<{ from: string; to: string } | null> => {

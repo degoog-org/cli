@@ -19,10 +19,17 @@ const listed = (files: string[]): string =>
   files.length <= LISTED ? files.join(", ") : `${files.slice(0, LISTED).join(", ")} and ${files.length - LISTED} more`
 
 const drafted = async (dir: string): Promise<CheckResult[]> => {
-  const { written, unread, missing } = await writeDrafts(dir)
+  const { written, unread, missing, routes } = await writeDrafts(dir)
   const results: CheckResult[] = []
   if (written.length > 0) {
     results.push({ label: "started the new files", status: "fix", detail: written.join(", ") })
+  }
+  if (routes) {
+    results.push({
+      label: `routes are not in ${DRAFT_ENTRY}`,
+      status: "warn",
+      detail: `copy them over from ${DEPRECATED_ENTRY}`,
+    })
   }
   if (missing.length > 0) {
     results.push({
